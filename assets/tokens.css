@@ -157,3 +157,30 @@
   --color-class-80: #2C3039;
   --color-class-50: #4B515E;
 }
+
+/* 밤 테마: 공개 자가진단(그리고 본조사 뒤 개인 결과 페이지)이 <html data-theme="night">로 쓴다.
+   흰 바탕 없이 남색 밤 하나로. 구조는 같고 값만 바꾼다 */
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --color-bg: #12152B;
+  --color-card: #1A1F3D;
+  --color-ink: #EEF0F6;
+  --color-ink-2: #9EA6C4;
+  --color-accent: #8796F4;
+  --color-accent-strong: #B6C0F8;
+  --color-accent-soft: #262D57;
+  --color-weekend: #F0924F;
+  --color-weekend-ink: #F5AC77;
+  --color-grid: #272D52;
+  --color-on-accent: #11152A;
+  --color-weekend-soft: #3A2C2E;
+  --color-border: #343B66;
+  --color-band: #363C67;
+  --color-night: #12152B;
+  --color-night-grid: #272D52;
+  --color-me: #FFD24D;
+  --color-me-soft: #34301F;
+  --color-class-80: #262C51;
+  --color-class-50: #454D7E;
+}
+

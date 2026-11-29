@@ -25,6 +25,17 @@ function countUp(el, delay = 0) {
 
 // 카드 하나를 그린다. 카드 안 요소만 찾으므로 카드 종류와 상관없이 같은 함수를 쓴다.
 function play(card) {
+  const dm = card.querySelector(".dm");
+  if (dm) {
+    const dots = [...dm.querySelectorAll(".dm-d")], cols = Number(dm.dataset.cols) || 36;
+    const lit = dots.filter((d) => d.classList.contains("wd") || d.classList.contains("we"));
+    lit.forEach((d) => d.classList.add("off"));                          // 켜지기 전엔 꺼진 색
+    animate(dots, { scale: [0, 1], duration: 450, delay: stagger(7, { grid: [cols, dots.length / cols], from: "first" }), ease: "outExpo" });
+    animate(lit, { scale: [0.2, 1.35, 1], duration: 500, ease: "outQuad",
+      delay: (el) => { const i = dots.indexOf(el); return 450 + Math.floor(i / cols) * 55 + (i % cols) * 12; },
+    });
+    lit.forEach((d) => { const i = dots.indexOf(d); setTimeout(() => d.classList.remove("off"), 450 + Math.floor(i / cols) * 55 + (i % cols) * 12); });
+  }
   const bars = [...card.querySelectorAll(".tl-bar")];
   if (bars.length) {
     const moving = bars.filter((b) => b.dataset.from !== undefined);
@@ -69,6 +80,7 @@ export function animateResults(root) {
   // 그리기 전 상태: 자랄 막대는 길이 0, 점은 숨김
   root.querySelectorAll(".tl-bar, .lb-bar i").forEach((e) => { e.style.width = "0%"; });
   utils.set(root.querySelectorAll(".cp-80, .cp-50"), { scaleX: 0 });
+  utils.set(root.querySelectorAll(".dm-d"), { scale: 0 });
   utils.set(root.querySelectorAll(".cp-me, .cp-mid, .sv-think, .sv-real, svg.chart .dot"), { opacity: 0 });
   root.querySelectorAll("svg.chart .trend").forEach((p) => { p.style.opacity = "0"; });
   root.querySelectorAll(".countup").forEach((el) => { el.dataset.final = el.textContent; });

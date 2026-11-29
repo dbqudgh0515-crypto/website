@@ -29,8 +29,32 @@
 .tl-week { gap: var(--space-2); }
 .tl-week .tl-lab { font-size: var(--fs-note); }
 
+/* 점 격자: 한 줄 = 하룻밤, 점 하나 = 30분 */
+.dm {
+  display: grid; grid-template-columns: 1.6em repeat(36, minmax(0, 1fr));
+  row-gap: 5px; column-gap: 0; align-items: center;
+}
+.dm-lab { font-size: var(--fs-small); font-weight: var(--fw-semibold); color: var(--color-night-ink-2); line-height: 1; }
+.dm-lab.we { color: var(--color-night-weekend); }
+.dm-d {
+  display: block; width: 62%; aspect-ratio: 1; margin: 0 auto; border-radius: 50%;
+  background: var(--color-night-grid);
+}
+.dm-d.wd { background: var(--color-night-weekday); }
+.dm-d.we { background: var(--color-night-weekend); }
+.dm-d.off.wd, .dm-d.off.we { background: var(--color-night-grid); }
+.dm-axis {
+  grid-column: 2 / -1; display: flex; justify-content: space-between; padding-top: var(--space-2);
+  font-size: var(--fs-small); color: var(--color-night-ink-2); font-variant-numeric: tabular-nums;
+}
+.dm-axis span:first-child { margin-left: -0.4em; }
+.dm-axis span:last-child { margin-right: -0.6em; }
+
+/* 결과 맨 위 카드에서는 점을 조금 작게 */
+.rn .dm { row-gap: 4px; margin-bottom: var(--space-2); }
+
 /* 1. 밤 카드 */
-.card.rn { background: var(--color-night); color: var(--color-night-ink); padding: var(--space-7) var(--card-pad-x); }
+.card.rn { background: var(--color-night); box-shadow: inset 0 0 0 1px var(--color-night-grid); color: var(--color-night-ink); padding: var(--space-7) var(--card-pad-x); }
 .rn-kicker { color: var(--color-night-ink-2); font-size: var(--fs-note); font-weight: var(--fw-semibold); margin-bottom: var(--space-1); }
 .rn-head { font-size: var(--fs-rn-head); line-height: 1.12; font-weight: var(--fw-heavy); letter-spacing: -0.035em; color: var(--color-night-ink); margin: 0 0 var(--space-6); }
 .rn-head .countup { color: var(--color-me-night); }
@@ -70,7 +94,7 @@ table.days tbody tr:last-child > * { border-bottom: 0; }
 /* 3. 학급 안에서 내 자리 */
 .cp-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-small); color: var(--color-ink-2); margin-bottom: var(--space-4); }
 .cp-legend i { display: inline-block; vertical-align: middle; margin-right: 6px; }
-.lg-me { width: 12px; height: 12px; border-radius: 50%; background: var(--color-me); box-shadow: 0 0 0 2px var(--color-ink); }
+.lg-me { width: 9px; height: 9px; border-radius: 50%; background: var(--color-me); }
 .lg-50 { width: 18px; height: 8px; border-radius: 4px; background: var(--color-class-50); }
 .lg-80 { width: 18px; height: 8px; border-radius: 4px; background: var(--color-class-80); }
 .cp { padding: var(--space-4) 0; border-top: 1px solid var(--color-grid); }
@@ -78,15 +102,15 @@ table.days tbody tr:last-child > * { border-bottom: 0; }
 .cp-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
 .cp-l { font-weight: var(--fw-semibold); }
 .cp-v { font-size: var(--fs-value); font-weight: var(--fw-heavy); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cp-bar { position: relative; height: 26px; margin: var(--space-2) 0 2px; }
+.cp-bar { position: relative; height: 20px; margin: var(--space-2) 0 2px; }
 .cp-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: var(--color-grid); }
 .cp-80, .cp-50 { position: absolute; top: 50%; border-radius: var(--radius-pill); transform-origin: left center; }
-.cp-80 { height: 12px; margin-top: -6px; background: var(--color-class-80); }
-.cp-50 { height: 12px; margin-top: -6px; background: var(--color-class-50); }
-.cp-mid { position: absolute; top: 50%; width: 2px; height: 20px; margin: -10px 0 0 -1px; border-radius: 1px; background: var(--color-ink-2); }
+.cp-80 { height: 8px; margin-top: -4px; background: var(--color-class-80); }
+.cp-50 { height: 8px; margin-top: -4px; background: var(--color-class-50); }
+.cp-mid { position: absolute; top: 50%; width: 2px; height: 14px; margin: -7px 0 0 -1px; border-radius: 1px; background: var(--color-ink-2); }
 .cp-me {
-  position: absolute; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%;
-  background: var(--color-me); box-shadow: 0 0 0 2.5px var(--color-ink);
+  position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+  background: var(--color-me); box-shadow: 0 0 0 3px var(--color-card);
 }
 .cp-ends { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--fs-small); color: var(--color-ink-2); }
 .cp-ends span:nth-child(2) { text-align: center; }
@@ -96,12 +120,12 @@ table.days tbody tr:last-child > * { border-bottom: 0; }
 /* 4. 내 생각과 기록 */
 .sv + .sv { margin-top: var(--space-6); }
 .sv-l { font-weight: var(--fw-semibold); margin-bottom: var(--space-2); }
-.sv-bar { position: relative; height: 54px; }
-.sv-bar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--color-grid); }
-.sv-think, .sv-real { font-style: normal; position: absolute; bottom: 5px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; }
-.sv-think { background: var(--color-card); box-shadow: inset 0 0 0 3px var(--color-ink-2); }
-.sv-real { background: var(--color-me); box-shadow: 0 0 0 2.5px var(--color-ink); }
-.sv-think span, .sv-real span { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); font-size: var(--fs-small); font-weight: var(--fw-bold); white-space: nowrap; }
+.sv-bar { position: relative; height: 46px; }
+.sv-bar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 12px; height: 6px; border-radius: var(--radius-pill); background: var(--color-grid); }
+.sv-think, .sv-real { font-style: normal; position: absolute; bottom: 9px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; }
+.sv-think { background: var(--color-card); box-shadow: inset 0 0 0 2px var(--color-ink-2), 0 0 0 3px var(--color-card); }
+.sv-real { background: var(--color-me); box-shadow: 0 0 0 3px var(--color-card); }
+.sv-think span, .sv-real span { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); font-size: var(--fs-small); font-weight: var(--fw-bold); white-space: nowrap; }
 .sv-think span { color: var(--color-ink-2); }
 .sv-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .sv-two > div { display: flex; flex-direction: column; padding: var(--space-4); border-radius: var(--radius-inner); background: var(--color-bg); }
@@ -135,8 +159,8 @@ svg.chart .trend { fill: none; stroke: var(--color-ink); stroke-width: 3; stroke
   display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
   background: var(--color-card); color: var(--color-ink-2); font-weight: var(--fw-heavy); font-size: var(--fs-note);
 }
-.goals label:has(input:checked) { background: var(--color-me-soft); border-color: var(--color-ink); font-weight: var(--fw-bold); }
-.goals label:has(input:checked) .g-n { background: var(--color-me); color: var(--color-ink); }
+.goals label:has(input:checked) { background: var(--color-me-soft); border-color: var(--color-me); font-weight: var(--fw-bold); }
+.goals label:has(input:checked) .g-n { background: var(--color-me); color: var(--color-night); }
 .goals label:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .goal-help { background: var(--color-bg); border-radius: var(--radius-inner); padding: var(--space-4) var(--space-5); margin: var(--space-3) 0 var(--space-4); }
 .goal-help .help-title { font-size: var(--fs-small); font-weight: var(--fw-bold); color: var(--color-ink-2); margin-bottom: var(--space-1); }
@@ -160,7 +184,7 @@ svg.chart .trend { fill: none; stroke: var(--color-ink); stroke-width: 3; stroke
 .lb-bar { grid-column: 2 / -1; height: 6px; border-radius: var(--radius-pill); background: var(--color-grid); overflow: hidden; }
 .lb-bar i { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--color-class-50); }
 .lb-row.kr .lb-name { font-weight: var(--fw-bold); }
-.lb-row.me { background: var(--color-me-soft); box-shadow: inset 0 0 0 2px var(--color-ink); }
+.lb-row.me { background: var(--color-me-soft); box-shadow: inset 0 0 0 1.5px var(--color-me); }
 .lb-row.me .lb-rank, .lb-row.me .lb-name, .lb-row.me .lb-time { color: var(--color-ink); font-weight: var(--fw-heavy); }
 .lb-row.me .lb-bar i { background: var(--color-me); }
 .lb-gap { text-align: center; color: var(--color-ink-2); line-height: 1; padding: 2px 0; }

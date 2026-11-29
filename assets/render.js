@@ -44,14 +44,18 @@ function tlRow(label, bed18, sleep, kind, extra = "") {
 function nightCard(m, rows) {
   const valid = rows.filter((r) => fin(r.bed18) && fin(r.sleep));
   const list = valid.slice(-21);                         // 너무 길면 최근 3주만
-  const bars = list.map((r) => tlRow(WD[r.wd], r.bed18, r.sleep, r.weekend ? "we" : "wd")).join("");
+  // 점 격자: 한 줄 = 하룻밤, 점 하나 = 30분(18:00 ~ 12:00, 36칸). 잠든 칸이 켜진다(첫 화면과 같은 그림)
+  const bars = list.map((r) => `<span class="dm-lab${r.weekend ? " we" : ""}">${WD[r.wd]}</span>` + Array.from({ length: 36 }, (_, c) => {
+    const t = c * 30 + 15, on = t >= r.bed18 && t < r.bed18 + r.sleep;
+    return `<i class="dm-d${on ? (r.weekend ? " we" : " wd") : ""}"></i>`;
+  }).join("")).join("");
   const more = valid.length > list.length ? `<p class="rn-note">최근 ${list.length}일만 그렸어요.</p>` : "";
   const h = hours1(m.sleepMean);
   const stat = (label, value) => `<div class="rn-stat"><span class="rn-sl">${label}</span><span class="rn-sv">${value}</span></div>`;
   return `<section class="card rn">
     <p class="rn-kicker">${m.nValid}일 기록</p>
     <h2 class="rn-head">하루 평균 ${num(h, 1)}시간 잤어요</h2>
-    <div class="tl tl-night" role="img" aria-label="날짜별 잠든 시각과 일어난 시각 막대">${bars}${axis}</div>${more}
+    <div class="dm" data-cols="36" role="img" aria-label="날짜별 잠든 시간. 점 하나가 30분">${bars}<div class="dm-axis" aria-hidden="true"><span>18시</span><span>0시</span><span>6시</span><span>12시</span></div></div>${more}
     <div class="rn-stats">
       ${stat("평균 잠든 시각", bed18ToHhmm(m.bedMean18))}
       ${stat("평균 일어난 시각", minToHhmm(m.wakeMean))}

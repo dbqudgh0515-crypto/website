@@ -15,15 +15,7 @@
 .lp-char { display: inline-block; }
 .lp-lede { color: var(--color-night-ink-2); font-size: var(--fs-body); line-height: var(--lh-note); max-width: 30em; margin-bottom: var(--space-7); }
 
-/* 막대 그래프 */
 .lp-figure { margin: 0 0 var(--space-4); }
-#lp-chart { display: block; width: 100%; height: auto; overflow: visible; }
-.lp-tick { stroke: var(--color-night-grid); stroke-width: 1; }
-.lp-tlabel, .lp-day { font-family: var(--font-sans); font-size: var(--fs-chart); fill: var(--color-night-ink-2); }
-.lp-day { font-weight: var(--fw-semibold); }
-.lp-day.we { fill: var(--color-night-weekend); }
-.lp-bar { fill: var(--color-night-weekday); }
-.lp-bar.we { fill: var(--color-night-weekend); }
 
 /* 아래 줄: 숫자와 두 버튼 */
 .lp-readout { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-4); }
