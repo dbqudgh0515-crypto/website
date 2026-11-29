@@ -61,7 +61,7 @@ function play(sec) {
   if (lines.length) { lines.forEach((l) => { l.style.opacity = "1"; }); animate(svg.createDrawable(lines), { draw: ["0 0", "0 1"], duration: 1600, delay: 500, ease: "inOutQuad" }); }
   const lb = sec.querySelectorAll(".lb-bar i");
   if (lb.length) animate(lb, { width: (e) => ["0%", `${e.dataset.w}%`], duration: 900, delay: stagger(50, { start: 200 }), ease: EASE });
-  sec.querySelectorAll(".countup").forEach((el) => countUp(el, 250));
+  sec.querySelectorAll(".countup").forEach((el) => countUp(el, el.closest(".hit") ? 750 : 250));
   // 정리: 한 줄씩
   sec.querySelectorAll(".line").forEach((l, i) => setTimeout(() => l.classList.add("in"), 500 + i * 650));
 }

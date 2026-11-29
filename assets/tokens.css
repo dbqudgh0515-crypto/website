@@ -143,8 +143,8 @@
   --color-point: #E4C07C;          /* 포인트 색 하나: 링크, 강조, 나 */
   --color-wd: #978D82;             /* 평일 막대: 흐린 회갈색 */
   --color-we: #F0EAE0;             /* 토·일요일 막대: 아이보리 */
-  --color-class-80: #3D3936;       /* 학급 80% 띠 */
-  --color-class-50: #5E5752;       /* 학급 가운데 절반 띠 */
+  --color-class-80: #7C736C;       /* 참가자 80% 띠 (바탕 대비 3:1) */
+  --color-class-50: #A69C91;       /* 참가자 가운데 절반 띠 (바탕 대비 5:1) */
   --color-grid: #3D3936;
   --color-border: #5E5752;
   --color-accent: var(--color-point);

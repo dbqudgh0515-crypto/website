@@ -132,8 +132,8 @@ table.days tr.we th, table.days tr.we td { color: var(--color-ink); font-weight:
 .cp-80, .cp-50 { position: absolute; top: 50%; height: 8px; margin-top: -4px; transform-origin: left center; }
 .cp-80 { background: var(--color-class-80); }
 .cp-50 { background: var(--color-class-50); }
-.cp-mid { position: absolute; top: 50%; width: 1px; height: 12px; margin-top: -6px; background: var(--color-ink-2); }
-.cp-me { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--color-point); }
+.cp-mid { position: absolute; top: 50%; width: 2px; height: 16px; margin: -8px 0 0 -1px; background: var(--color-ink); }
+.cp-me { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--color-point); box-shadow: 0 0 0 3px var(--color-bg); }
 .cp-ends { display: flex; justify-content: space-between; gap: 8px; font-size: var(--q-fs-small); color: var(--color-ink-2); }
 .cp-sim { margin-top: 24px; }
 .cp-sim b { color: var(--color-point); }
@@ -157,7 +157,7 @@ table.days tr.we th, table.days tr.we td { color: var(--color-ink); font-weight:
 
 /* 추세 */
 svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
-svg.chart text { fill: var(--color-ink-2); font-size: 13px; font-family: var(--font-serif); }
+svg.chart text { fill: var(--color-ink-2); font-size: 15px; font-family: var(--font-sans); }
 svg.chart .grid { stroke: var(--color-rule); stroke-width: 1; }
 svg.chart .dot { fill: var(--color-wd); }
 svg.chart .dot.we { fill: var(--color-we); }
@@ -176,7 +176,7 @@ svg.chart .trend { fill: none; stroke: var(--color-point); stroke-width: 1.8; st
 }
 .lb-rank { color: var(--color-ink-2); font-size: var(--q-fs-small); }
 .lb-time { font-size: var(--q-fs-small); color: var(--color-ink-2); white-space: nowrap; }
-.lb-bar { grid-column: 2 / -1; height: 5px; background: var(--color-class-80); }
+.lb-bar { grid-column: 2 / -1; height: 5px; background: var(--color-grid); }
 .lb-bar i { display: block; height: 100%; background: var(--color-class-50); }
 .lb-row.kr .lb-name { font-weight: 700; }
 .lb-row.me .lb-rank, .lb-row.me .lb-name, .lb-row.me .lb-time { color: var(--color-point); font-weight: 700; }
@@ -257,3 +257,30 @@ html, body { overflow-x: clip; }
 /* 결과를 읽은 정도: 맨 위 가는 선 (motion.js가 길이를 넣음) */
 .progress { position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 10; pointer-events: none; }
 .progress i { display: block; height: 100%; background: var(--color-point); transform-origin: left center; transform: scaleX(0); }
+
+/* 한 화면에 질문 + 큰 숫자 + 문장: 질문이 먼저, 숫자가 올라오고, 문장이 뜬다 */
+.hit { justify-content: space-between; padding-top: 14vh; padding-bottom: 14vh; }
+.hit-q { font-family: var(--font-serif); font-weight: 700; font-size: var(--q-fs-ask); line-height: 1.5; letter-spacing: -0.015em; margin: 0 0 8vh; color: var(--color-bg); max-width: 16em; }
+.hit-n { margin-top: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .hit.pre .hit-q { opacity: 0; transform: translateY(14px); }
+  .hit.pre.in .hit-q { opacity: 1; transform: none; transition: opacity 900ms ease, transform 900ms ease; }
+  .hit.pre .hit-n { opacity: 0; }
+  .hit.pre.in .hit-n { opacity: 1; transition: opacity 400ms ease 700ms; }
+  .hit.pre.in .hit-t { transition-delay: 1700ms; }
+  .hit.pre.in .hit-s { transition-delay: 2300ms; }
+}
+.hit + .rc { padding-top: 12vh; }
+
+/* 접어 둔 자세히 */
+details.more { margin-top: 40px; border-top: 1px solid var(--color-rule); }
+details.more > summary { list-style: none; cursor: pointer; padding: 18px 0; color: var(--color-ink-2); font-size: var(--q-fs-small); }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::after { content: " +"; color: var(--color-point); }
+details.more[open] > summary::after { content: " −"; }
+details.more[open] > summary { color: var(--color-ink); }
+
+/* 첫 화면: 알 수 있는 것 */
+.q-list { list-style: none; margin: 40px 0 0; padding: 0; }
+.q-list li { padding: 14px 0; border-top: 1px solid var(--color-rule); font-family: var(--font-serif); font-weight: 700; font-size: 21px; }
+.q-list li:last-child { border-bottom: 1px solid var(--color-rule); }

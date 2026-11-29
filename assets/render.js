@@ -15,6 +15,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const fin = Number.isFinite;
 const hours1 = (min) => (Math.round(min / 6) / 10).toFixed(1);
 const card = (title, body, cls = "") => `<section class="rc${cls ? " " + cls : ""}"><h2 class="rc-title">${title}</h2>${body}</section>`;
+const more = (label, html) => html ? `<details class="more"><summary>${label}</summary>${html}</details>` : "";
 const num = (v, dec, text) => `<span class="countup" data-to="${v}" data-dec="${dec}">${text ?? v}</span>`;
 
 // "7시간 51분"처럼. 1시간이 안 되면 "17분", 딱 떨어지면 "8시간"
@@ -78,7 +79,7 @@ function weekCard(m, rows) {
   const days = m.byWeekday.map((w) => `<tr class="${w.weekday >= 5 ? "we" : "wd"}"><th scope="row">${WD[w.weekday]}</th>
     <td>${fin(w.bed18) ? bed18ToHhmm(w.bed18) : "–"}</td><td>${fin(w.wake) ? minToHhmm(w.wake) : "–"}</td></tr>`).join("");
   if (m.byWeekday.some((w) => fin(w.bed18) || fin(w.wake))) {
-    body += `<p class="rc-sub">요일별 평균</p><table class="days"><thead><tr><th></th><th scope="col">그날 밤 잠든 시각</th><th scope="col">그날 아침 일어난 시각</th></tr></thead><tbody>${days}</tbody></table>`;
+    body += more("요일별 평균 보기", `<table class="days"><thead><tr><th></th><th scope="col">그날 밤 잠든 시각</th><th scope="col">그날 아침 일어난 시각</th></tr></thead><tbody>${days}</tbody></table>`);
   }
   return card(head, body);
 }
@@ -96,7 +97,7 @@ function classCard(m, cls, ref) {
     ["수면 중간 시각", "midMean18", m.midMean18, (v) => bed18ToHhmm(v), "이름", "늦음"],
     ["평일·주말 차이", "socialJetlag", m.socialJetlag, (v) => `${hours1(v)}시간`, "작음", "큼"],
   ];
-  const rows = rowsDef.map(([label, key, v, fmt, lo, hi]) => {
+  const one = ([label, key, v, fmt, lo, hi]) => {
     const qq = q[key];
     if (!qq || !fin(v)) return "";
     const pad = (qq.p90 - qq.p10) * 0.35 || 1;
@@ -112,14 +113,15 @@ function classCard(m, cls, ref) {
       </div>
       <div class="cp-ends"><span>${lo}</span><span>참가자 가운데 ${fmt(qq.p50)}</span><span>${hi}</span></div>
     </div>`;
-  }).join("");
-  if (!rows) return "";
+  };
+  const main = one(rowsDef[1]), rest = [0, 2, 3, 4].map((i) => one(rowsDef[i])).join("");
+  if (!main && !rest) return "";
   const s = cls.similar;
   const sim = s && s.count !== null && s.count >= RULES.minSimilarCount
     ? `<p class="cp-sim">나와 리듬이 비슷한 참가자 <b>${num(s.count, 0)}명</b> / ${s.n}명</p>`
     : "";
   return card(`다른 참가자 ${ref.n}명과 나란히`, `<div class="cp-legend" aria-hidden="true"><span><i class="lg-me"></i>나</span><span><i class="lg-50"></i>참가자 가운데 절반</span><span><i class="lg-80"></i>참가자 80%</span></div>
-    ${rows}${sim}`);
+    ${main}${sim}${more("다른 항목도 보기", rest)}`);
 }
 
 // ---------------------------------------------------------------- 4. 내 생각과 기록
@@ -150,7 +152,7 @@ function trendCard(m) {
   const pts = m.trend;
   const ys = pts.flatMap((p) => [p.bed18, p.avg7]).filter(fin);
   if (pts.length < RULES.trendWindow || !ys.length) return card("취침 시각 추세", `<p class="rc-empty">${RULES.trendWindow}일 이상 기록하면 보여 줘요.</p>`);
-  const W = 320, H = 170, L = 38, R = 6, T = 8, B = 22;
+  const W = 320, H = 180, L = 46, R = 6, T = 8, B = 26;
   const lo = Math.floor((Math.min(...ys) - 15) / 60) * 60, hi = Math.ceil((Math.max(...ys) + 15) / 60) * 60;
   const x = (i) => L + (pts.length === 1 ? 0 : (i / (pts.length - 1)) * (W - L - R));
   const y = (v) => T + ((v - lo) / (hi - lo)) * (H - T - B);           // 아래로 갈수록 늦게 잠
@@ -158,7 +160,7 @@ function trendCard(m) {
   const step = hi - lo > 360 ? 120 : 60;
   for (let v = lo; v <= hi; v += step) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${bed18ToHhmm(v)}</text>`;
   const ticks = [0, Math.floor((pts.length - 1) / 2), pts.length - 1];
-  ticks.forEach((i, j) => { g += `<text x="${x(i)}" y="${H - 4}" text-anchor="${["start", "middle", "end"][j]}">${pts[i].date.slice(5).replace("-", "/")}</text>`; });
+  ticks.forEach((i, j) => { g += `<text x="${x(i)}" y="${H - 2}" text-anchor="${["start", "middle", "end"][j]}">${pts[i].date.slice(5).replace("-", "/")}</text>`; });
   const wdOf = (iso) => { const d = new Date(iso + "T00:00:00Z").getUTCDay(); return d === 0 || d === 6; };
   const dots = pts.map((p, i) => (fin(p.bed18) ? `<circle class="dot${wdOf(p.date) ? " we" : ""}" cx="${x(i).toFixed(1)}" cy="${y(p.bed18).toFixed(1)}" r="4"/>` : "")).join("");
   const segs = [];
@@ -217,31 +219,22 @@ function worldCard(m, rows) {
   if (!fin(m.sleepMean)) return "";
   const list = OECD_SLEEP, mine = m.sleepMean;
   const all = list.map((c) => ({ ...c })).concat({ name: "나", min: mine, me: true }).sort((a, b) => b.min - a.min);
-  const meI = all.findIndex((r) => r.me), krI = all.findIndex((r) => r.name === "한국");
   const kr = list.find((c) => c.name === "한국");
   const top = list[0];
   const lo = 360, hi = Math.max(top.min, mine);
   const w = (v) => Math.min(100, Math.max(3, ((v - lo) / (hi - lo)) * 100)).toFixed(1);
   const li = (r, i) => `<li class="lb-row${r.me ? " me" : ""}${r.name === "한국" ? " kr" : ""}"><span class="lb-rank">${i + 1}</span>`
     + `<span class="lb-name">${esc(r.name)}</span><span class="lb-time">${hm(r.min)}</span><span class="lb-bar"><i data-w="${w(r.min)}"></i></span></li>`;
-  const show = [...new Set([0, 1, 2, meI - 1, meI, meI + 1, krI, all.length - 1])].filter((i) => i >= 0 && i < all.length).sort((a, b) => a - b);
-  let short = "", prev = -1;
-  for (const i of show) {
-    if (i > prev + 1) short += `<li class="lb-gap" aria-hidden="true">⋯</li>`;
-    short += li(all[i], i);
-    prev = i;
-  }
   const wd = rows.filter((r) => !r.weekend && fin(r.sleep)).map((r) => r.sleep);
   const myWd = wd.length >= RULES.minWeekday ? wd.reduce((s, x) => s + x, 0) / wd.length : NaN;
   const t = KR_TEEN_WEEKDAY;
-  const teen = `<div class="teen"><p class="rc-sub">한국 중고등학생 평일 평균 (${t.year}년)</p>
+  const teen = `<div class="teen"><p class="aside">평일 평균 수면 · 청소년건강행태조사 ${t.year}</p>
     <div class="teen-row">${fin(myWd) ? `<div class="me"><span>나</span><b>${(myWd / 60).toFixed(1)}시간</b></div>` : ""}
     <div><span>남학생</span><b>${t.boys.toFixed(1)}시간</b></div><div><span>여학생</span><b>${t.girls.toFixed(1)}시간</b></div></div></div>`;
-  return card("나라별 하루 평균 수면", `
-    <ol class="lb" aria-label="하루 평균 수면이 긴 순서, 나를 넣은 표">${short}</ol>
-    <details class="lb-more"><summary>전체 보기</summary><ol class="lb">${all.map(li).join("")}</ol></details>
+  return card("한국 중고등학생과 비교", `
     ${teen}
-    <p class="rc-foot">나라별: 15~64세, 1998~2019년 조사(한국 ${kr.year}년)</p>
+    ${more("나라 순위 보기", `<ol class="lb" aria-label="하루 평균 수면이 긴 순서, 나를 넣은 표">${all.map(li).join("")}</ol>
+    <p class="rc-foot">나라별: 15~64세, 1998~2019년 조사(한국 ${kr.year}년)</p>`)}
     <div class="srcs">${srcLink(WORLD_SOURCES.oecd)}${srcLink(WORLD_SOURCES.kdca)}</div>`, "world");
 }
 
@@ -249,40 +242,56 @@ function worldCard(m, rows) {
 // 중요한 내용 앞에서 한 번 멈춘다. 화면 대부분을 질문 한 줄만 차지하고, 스크롤하면 답(다음 섹션)이 나온다.
 const ask = (q) => `<section class="ask"><p>${q}</p></section>`;
 
-// 답 한 화면: 큰 숫자 하나와 문장 하나 (화면 전체, 밝은 바탕). 자세한 그래프는 그다음 섹션에 둔다.
-// value는 숫자(글자), dec은 소수 자리(올라가는 숫자), unit은 숫자 뒤 단위.
-const hit = (value, dec, unit, line, sub = "") => `<section class="hit">
+// 한 화면에 질문, 큰 숫자, 문장 하나 (화면 전체, 밝은 바탕). 질문이 먼저 보이고 숫자가 0부터 올라온 뒤 문장이 뜬다.
+// 자세한 그래프는 그다음 섹션에 둔다. value는 숫자(글자), dec은 소수 자리, unit은 숫자 뒤 단위.
+const hit = (q, value, dec, unit, line, sub = "") => `<section class="hit">
+  <p class="hit-q">${q}</p>
   <p class="hit-n"><span class="countup" data-to="${value}" data-dec="${dec}">${value}</span><small>${unit}</small></p>
   <p class="hit-t">${line}</p>${sub ? `<p class="hit-s">${sub}</p>` : ""}</section>`;
 
-// 섹션마다 답 화면에 쓸 숫자와 문장. 계산할 수 없으면 null (그 섹션은 답 화면 없이 자세히만).
+// 섹션마다 한 화면에 쓸 질문·숫자·문장. 계산할 수 없으면 없음(그 섹션은 질문 화면 + 자세히).
+// 숫자의 뜻은 건강 기준이 아니라 다른 참가자와의 비교로 붙인다(진단하지 않는다).
 function hits(m, cls, survey, ref, rows) {
   const out = {};
-  if (fin(m.sleepMean)) out.night = hit(hours1(m.sleepMean), 1, "시간", "하루 평균 이만큼 잤어요.", `보통 ${bed18ToHhmm(m.bedMean18)}에 자고 ${minToHhmm(m.wakeMean)}에 일어났어요.`);
+  const q = ref && ref.quantiles ? ref.quantiles : {};
+  if (fin(m.sleepMean)) {
+    const mid = q.sleepMean ? ` · 다른 참가자 가운데 ${hours1(q.sleepMean.p50)}시간` : "";
+    out.night = hit(`지난 ${m.nValid}일, 하루에 몇 시간이나 잤을까요?`, hours1(m.sleepMean), 1, "시간", "하루 평균 잔 시간이에요.",
+      `보통 ${bed18ToHhmm(m.bedMean18)}에 자고 ${minToHhmm(m.wakeMean)}에 일어났어요${mid}`);
+  }
   const sj = m.socialJetlagSigned;
-  if (fin(sj)) out.week = Math.abs(sj) < 30
-    ? hit(Math.round(Math.abs(sj)), 0, "분", "평일과 주말의 수면 시간대가 거의 같아요.")
-    : hit(hours1(Math.abs(sj)), 1, "시간", `주말엔 평일보다 이만큼 ${sj > 0 ? "늦게" : "일찍"} 자고 일어나요.`);
+  if (fin(sj)) {
+    const qq = "평일과 주말, 잠드는 시간이 얼마나 달랐을까요?";
+    const mid = q.socialJetlag ? `다른 참가자 가운데 ${hours1(q.socialJetlag.p50)}시간` : "";
+    out.week = Math.abs(sj) < 30
+      ? hit(qq, Math.round(Math.abs(sj)), 0, "분", "평일과 주말이 거의 같았어요.", mid)
+      : hit(qq, hours1(Math.abs(sj)), 1, "시간", `주말엔 ${sj > 0 ? "늦게 자고 늦게" : "일찍 자고 일찍"} 일어났어요.`, mid);
+  }
   if (cls && ref && fin(cls.bedSdPct)) {
-    const more = Math.max(1, Math.min(9, Math.round((100 - cls.bedSdPct) / 10)));   // 분위수 보간이라 양 끝(0명, 10명)은 쓰지 않는다
-    out.cls = hit(more, 0, "명", `다른 참가자 10명 중 이만큼이<br>나보다 잠드는 시각이 들쭉날쭉했어요.`);
+    const n = Math.max(1, Math.min(9, Math.round((100 - cls.bedSdPct) / 10)));   // 분위수 보간이라 양 끝(0명, 10명)은 쓰지 않는다
+    out.cls = hit("다른 참가자들 사이에서 나는 어디쯤일까요?", n, 0, "명",
+      "다른 참가자 10명 중, 나보다 잠드는 시각이 들쭉날쭉한 사람이에요.", fin(m.bedResidSd) ? `내 취침 시각 편차 ±${Math.round(m.bedResidSd)}분` : "");
   }
   const e = survey ? Number(survey.expectedWeekendDelayH) : NaN;
   const hasE = survey && survey.expectedWeekendDelayH !== "" && survey.expectedWeekendDelayH !== null && survey.expectedWeekendDelayH !== undefined;
   if (hasE && fin(e) && fin(m.wakeGap)) {
     const d = m.wakeGap / 60 - e;
-    if (Math.abs(d) >= 0.3) out.self = hit(Math.abs(d).toFixed(1), 1, "시간", `주말 늦잠은 생각보다 이만큼 ${d > 0 ? "길었어요" : "짧았어요"}.`, `생각 ${e.toFixed(1)}시간 → 기록 ${(m.wakeGap / 60).toFixed(1)}시간`);
+    if (Math.abs(d) >= 0.3) out.self = hit("내가 생각한 나와 기록 속 나는 같았을까요?", Math.abs(d).toFixed(1), 1, "시간",
+      `주말 늦잠, 생각보다 ${d > 0 ? "길었어요" : "짧았어요"}.`, `생각 ${e.toFixed(1)}시간 → 기록 ${(m.wakeGap / 60).toFixed(1)}시간`);
   }
   const pts = m.trend.filter((p) => fin(p.avg7));
   if (pts.length >= 2) {
     const d = pts[pts.length - 1].avg7 - pts[0].avg7;
+    const qq = "잠드는 시각은 날이 갈수록 어떻게 움직였을까요?";
     out.trend = Math.abs(d) < 10
-      ? hit(Math.round(Math.abs(d)), 0, "분", "7일 평균 잠드는 시각이 거의 그대로였어요.")
-      : hit(Math.round(Math.abs(d)), 0, "분", `7일 평균 잠드는 시각이 이만큼 ${d > 0 ? "늦어졌어요" : "빨라졌어요"}.`);
+      ? hit(qq, Math.round(Math.abs(d)), 0, "분", "처음 일주일과 마지막 일주일이 거의 같았어요.")
+      : hit(qq, Math.round(Math.abs(d)), 0, "분", `처음 일주일보다 마지막 일주일에 ${d > 0 ? "늦게" : "일찍"} 잠들었어요.`, "7일 평균으로 본 차이");
   }
   if (fin(m.sleepMean)) {
     const rank = OECD_SLEEP.filter((c) => c.min > m.sleepMean).length + 1;
-    out.world = hit(rank, 0, "번째", `OECD ${OECD_SLEEP.length}개 나라와 함께 놓고<br>오래 자는 순서로 세면 이 자리예요.`);
+    const kr = OECD_SLEEP.findIndex((c) => c.name === "한국") + 1;
+    out.world = hit("다른 나라 사람들과 비교하면 어떨까요?", rank, 0, "번째",
+      `OECD ${OECD_SLEEP.length}개 나라 사이에 넣고 오래 자는 순서로 센 자리예요.`, `한국은 ${OECD_SLEEP.length}개 나라 중 ${kr}번째`);
   }
   return out;
 }
@@ -309,7 +318,7 @@ export function renderResults(el, { records, survey, classRef, feedbackText, sto
   const formOk = /^[0-9a-f]{8}$/.test(checkCode || "");      // 개인 결과 페이지에서만 확인 코드가 있다
   const days = m.nValid;
   const h = hits(m, cls, survey, classRef, rows);
-  // [질문, 답 화면, 자세히]. 질문에서 한 번 멈추고, 답 화면에서 숫자 하나를 크게 보여 준 뒤, 그래프로 넘어간다.
+  // [질문, 한 화면(질문+숫자), 자세히]. 숫자 화면이 있으면 질문은 그 안에 들어가고, 없으면 질문 화면을 따로 둔다.
   const parts = [
     [`지난 ${days}일,<br>하루에 몇 시간이나 잤을까요?`, h.night, nightCard(m, rows)],
     ["평일과 주말,<br>잠드는 시간이 얼마나 달랐을까요?", h.week, weekCard(m, rows)],
@@ -320,7 +329,7 @@ export function renderResults(el, { records, survey, classRef, feedbackText, sto
     ["그럼, 딱 하나만 바꿔 본다면<br>무엇이 좋을까요?", "", goalCard(storageKey, formOk, goalUntil)],
     ["정리해 볼게요.", "", closingCard(text)],
   ].filter(([, , html]) => html);
-  el.innerHTML = parts.map(([q, big, html]) => `<hr>${ask(q)}${big || ""}${html}`).join("") + `<div class="progress" aria-hidden="true"><i></i></div>`;
+  el.innerHTML = parts.map(([q, big, html]) => (big ? `${big}${html}` : `<hr>${ask(q)}${html}`)).join("") + `<div class="progress" aria-hidden="true"><i></i></div>`;
   animateResults(el);
   const form = el.querySelector(".goal-form");
   const chosen = () => el.querySelector('input[name="goal"]:checked');
