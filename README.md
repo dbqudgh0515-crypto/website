@@ -30,6 +30,8 @@
 | `assets/style.css`, `assets/motion.js` | 화면 모양과 등장 움직임(움직임 줄이기 설정이면 움직이지 않음) |
 | `assets/fonts/pretendard/` | Pretendard 글꼴(1.3.9, 가변 글꼴 나눔 파일). CSP 때문에 외부 CDN 대신 직접 넣음. SIL OFL 1.1, `LICENSE.txt` 함께 둠 |
 | `assets/selfcheck.js`, `assets/personal.js` | 공개 / 개인 페이지 동작 |
+| `assets/landing.js`, `assets/landing.css` | 공개 자가진단 첫 화면(밤 띠): 예시 2주를 막대로 펼치고 "매일 같은 시각이라면" 토글. 공개 자가진단에만 쓰고 개인 결과 페이지에는 넣지 않음 |
+| `assets/vendor/anime/` | anime.js 4.5.0 (MIT, `LICENSE.md` 함께 둠). CSP 때문에 CDN 대신 직접 넣음. 첫 화면 움직임에만 씀 |
 | `assets/crypto.js`, `tools/seal.py` | 개인 결과 암호화(AES-256-GCM)와 풀기 |
 | `assets/class_ref.js` | 학급 참고값: 분위수와 묶음별 인원만, 개인 값 없음. `tools/make_class_ref.py`로 만듦 |
 | `tools/metrics_ref.py` | `calc.js`와 같은 계산의 파이썬 판 |

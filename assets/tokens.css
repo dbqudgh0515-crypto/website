@@ -26,9 +26,19 @@
   --color-error: var(--color-weekend-ink);   /* 오류 문구. 새 색을 늘리지 않고 주말 글자색을 쓴다 */
   --color-focus: var(--color-accent);
 
+  /* 색: 공개 자가진단 첫 화면의 밤 띠. 밝은/어두운 모드 모두 같은 밤색을 쓴다(밤을 그리는 화면이라).
+     막대 색은 다크 모드의 평일·주말 색과 같다 */
+  --color-night: #161A33;           /* 밤 띠 배경: 강조색을 아주 어둡게 */
+  --color-night-ink: #ECEEF2;
+  --color-night-ink-2: #A9B0C8;
+  --color-night-grid: #262C52;      /* 눈금선, 토글 바탕 */
+  --color-night-weekday: #8796F4;
+  --color-night-weekend: #E58C4C;
+
   /* 글꼴: Pretendard(assets/fonts/pretendard, SIL OFL 1.1)를 사이트에 직접 넣었다 */
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
     "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --fs-display: clamp(36px, 10.5vw, 56px);   /* 공개 자가진단 첫 화면 제목 */
   --fs-hero: 60px;      /* 평균 수면 같은 가장 큰 숫자 */
   --fs-big: 40px;       /* 카드의 대표 숫자 */
   --fs-value: 22px;     /* 줄 오른쪽 값 */

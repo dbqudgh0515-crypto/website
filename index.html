@@ -12,14 +12,30 @@
 <link rel="stylesheet" href="assets/tokens.css">
 <link rel="stylesheet" href="assets/fonts/pretendard/pretendardvariable-dynamic-subset.css">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/landing.css">
 </head>
 <body>
+<header class="lp">
+  <div class="lp-inner">
+    <h1 id="lp-head">잠든 시각, 매일 같았나요?</h1>
+    <p class="lp-lede">2주 동안 잠든 시각과 일어난 시각을 넣으면, 얼마나 흔들렸는지 이 기기 안에서 바로 정리해 줘요.</p>
+    <figure class="lp-figure">
+      <svg id="lp-chart" role="img" aria-labelledby="lp-cap"></svg>
+      <figcaption id="lp-cap" class="lp-caption">예시 학생의 2주. 줄 하나가 하룻밤이고, 왼쪽 끝이 잠든 시각, 오른쪽 끝이 일어난 시각이에요. 주황 줄은 토·일 아침에 일어난 날이에요.</figcaption>
+    </figure>
+    <div class="lp-readout"><span class="label">취침 시각 편차</span><span id="lp-sd">±0분</span></div>
+    <div class="lp-toggle" role="group" aria-label="예시 보기">
+      <button type="button" data-lp-mode="real" aria-pressed="true">예시 기록</button>
+      <button type="button" data-lp-mode="even" aria-pressed="false">매일 같은 시각이라면</button>
+    </div>
+    <p class="lp-caption" id="lp-note" aria-live="polite">평일과 주말을 따로 봤을 때, 잠든 시각이 날마다 평균에서 얼마나 벗어났는지예요.</p>
+    <button type="button" class="lp-start" id="lp-start">내 기록 넣기</button>
+  </div>
+</header>
 <main>
-  <h1>생활리듬 자가진단</h1>
-  <p class="sub">취침·기상 기록을 넣으면 수면 패턴을 정리해 보여줘요.</p>
   <div class="banner">입력한 기록은 <b>이 기기의 브라우저 안에서만</b> 계산해요. 어디로도 보내지 않고, 페이지를 닫으면 남지 않아요.</div>
 
-  <section class="card">
+  <section class="card" id="form">
     <h2>기록 넣기</h2>
     <p class="note">날짜는 <b>일어난 날</b> 기준이에요. 예: 월요일 아침에 일어났다면 그 줄은 월요일, 잠든 시각은 일요일 밤이에요. 7일 이상 넣으면 대부분의 항목이 보여요.</p>
     <p class="note">시각은 <b>24시간제</b>로 적어요. 예: 밤 11시 40분은 23:40, 새벽 1시는 01:00. "2340"처럼 숫자만 적어도 돼요.</p>
@@ -47,5 +63,6 @@
   <footer>이 결과는 기록한 기간의 패턴을 정리한 것이고, 건강 상태를 판단하지 않아요.<br>학급 참고값은 분위수만 담고 있고 개인 기록은 들어 있지 않아요.</footer>
 </main>
 <script type="module" src="assets/selfcheck.js"></script>
+<script type="module" src="assets/landing.js"></script>
 </body>
 </html>
