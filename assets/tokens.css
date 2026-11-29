@@ -134,27 +134,28 @@
    따뜻한 차콜 바탕, 아이보리 글자, 포인트 색은 하나(링크·강조·나). 장식 없이 좁은 단 하나. */
 :root[data-theme="quiet"] {
   color-scheme: dark;
-  --font-serif: "Nanum Myeongjo", "AppleMyungjo", "Batang", "Noto Serif KR", serif;
-  --color-bg: #201E1F;
-  --color-card: #201E1F;
-  --color-ink: #ECE6DC;
-  --color-ink-2: #9A9087;          /* 보조 글자: 본문보다 흐린 회갈색 */
-  --color-rule: #3A3533;           /* 가로줄, 눈금 */
-  --color-point: #D9B36C;          /* 포인트 색 하나: 링크, 강조, 나 */
-  --color-wd: #7E756C;             /* 평일 막대: 흐린 회갈색 */
-  --color-we: #ECE6DC;             /* 토·일요일 막대: 아이보리 */
-  --color-class-80: #2E2A2A;       /* 학급 80% 띠 */
-  --color-class-50: #4A4441;       /* 학급 가운데 절반 띠 */
-  --color-grid: #2E2A2A;
-  --color-border: #4A4441;
+  --font-serif: "Noto Serif KR", "AppleMyungjo", "Batang", serif;
+  --color-bg: #2E2B29;             /* 따뜻한 차콜. 너무 어둡지 않게 */
+  --color-card: #2E2B29;
+  --color-ink: #F0EAE0;            /* 아이보리 */
+  --color-ink-2: #B5ABA0;          /* 보조 글자: 본문보다 흐린 회갈색 */
+  --color-rule: #4A4440;           /* 가로줄, 눈금 */
+  --color-point: #E4C07C;          /* 포인트 색 하나: 링크, 강조, 나 */
+  --color-wd: #978D82;             /* 평일 막대: 흐린 회갈색 */
+  --color-we: #F0EAE0;             /* 토·일요일 막대: 아이보리 */
+  --color-class-80: #3D3936;       /* 학급 80% 띠 */
+  --color-class-50: #5E5752;       /* 학급 가운데 절반 띠 */
+  --color-grid: #3D3936;
+  --color-border: #5E5752;
   --color-accent: var(--color-point);
   --color-focus: var(--color-point);
-  --color-error: #E79A7E;
-  --q-measure: 660px;
-  --q-fs: 17px;
-  --q-fs-small: 14px;
-  --q-fs-h1: 26px;
-  --q-fs-h2: 20px;
+  --color-error: #EFA58A;
+  --q-measure: 680px;
+  --q-fs: 19px;                    /* 본문 */
+  --q-fs-small: 16px;              /* 보조 글자, 그래프 글자. 이보다 작게 쓰지 않는다 */
+  --q-fs-num: 26px;                /* 섹션 안 숫자 */
+  --q-fs-h1: 31px;
+  --q-fs-h2: 24px;
   --q-lh: 1.8;
 }
 

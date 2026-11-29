@@ -22,7 +22,7 @@
 | `assets/calc.js` | 계산 엔진 (브라우저·Node 공용) |
 | `assets/render.js` | 결과 화면. 섹션을 얇은 가로줄로 나누고 제목은 내용을 문장으로. 맨 끝 "정리"는 한 줄씩 |
 | `assets/quiet.css` | 공개 자가진단과 개인 결과 페이지(본조사 뒤) 화면: 따뜻한 차콜 바탕, 아이보리 글자, 명조, 가운데 좁은 단 하나, 포인트 색 하나(링크·강조·나). 카드·그림자·둥근 버튼 없음. 색은 tokens.css의 `[data-theme="quiet"]` |
-| `assets/fonts/nanum-myeongjo/` | 나눔명조 400·700 (SIL OFL 1.1, `LICENSE.txt`). 글자 범위별로 나뉜 파일이라 화면에 나온 글자의 파일만 받음 |
+| `assets/fonts/noto-serif-kr/` | Noto Serif KR 500·700 (SIL OFL 1.1, `LICENSE.txt`). 획이 굵어 어두운 바탕에서 덜 번짐. 글자 범위별로 나뉜 파일이라 화면에 나온 글자의 파일만 받음 |
 | `assets/motion.js` | 움직임(anime.js, 은은하게): 화면에 들어온 문단이 서서히 나타나고, 막대가 자라고, 나 점이 제자리로 가고, 추세선이 그려짐. "정리" 문장은 한 줄씩. 움직임 줄이기 설정이면 끔 |
 | `assets/tokens.css` | **디자인 토큰**: 색, 글꼴, 크기, 여백, 모서리, 움직임 값. 다크 모드도 같은 이름에 값만 바꿈. 모든 화면은 이 값만 써요 |
 | `start/index.html`, `assets/start.js` | 시작 설문(이름, 참여 동의, 규칙성 1~5, 주말 기상 지연 예상). Netlify Forms `start-survey` |

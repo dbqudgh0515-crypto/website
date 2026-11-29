@@ -10,7 +10,7 @@
 <meta name="description" content="취침·기상 기록을 넣으면 브라우저 안에서만 계산해 생활리듬을 정리해 주는 페이지">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="assets/tokens.css">
-<link rel="stylesheet" href="assets/fonts/nanum-myeongjo/nanum-myeongjo.css">
+<link rel="stylesheet" href="assets/fonts/noto-serif-kr/noto-serif-kr.css">
 <link rel="stylesheet" href="assets/quiet.css">
 </head>
 <body>
@@ -21,7 +21,7 @@
   </header>
 
   <section class="reveal" aria-labelledby="lp-cap">
-    <svg id="lp-chart" class="bars" role="img" aria-labelledby="lp-cap"></svg>
+    <div id="lp-chart" class="tl" role="img" aria-labelledby="lp-cap"></div>
     <p id="lp-cap" class="aside">예시 2주. 막대 왼쪽 끝은 잠든 시각, 오른쪽 끝은 일어난 시각이에요. 밝은 막대는 토·일요일이에요.</p>
     <p class="readout">취침 시각 편차 <b id="lp-sd">±0분</b></p>
     <p class="toggle" role="group" aria-label="예시 보기">
