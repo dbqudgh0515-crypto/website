@@ -228,18 +228,17 @@ export function templateText(m, cls) {
     out.push(`기록한 ${m.nValid}일 동안 평균 수면은 ${h1(m.sleepMean)}시간이었고, 보통 ${bed18ToHhmm(m.bedMean18)}쯤 자서 ${minToHhmm(m.wakeMean)}쯤 일어났어요.`);
   }
   if (Number.isFinite(m.bedResidSd)) {
-    out.push(`평일·주말 차이를 빼고 봐도 취침 시각은 날마다 평균 ${Math.round(m.bedResidSd)}분 정도 앞뒤로 움직였어요.`);
+    out.push(`평일·주말 차이를 빼면 잠든 시각은 날마다 평균 ${Math.round(m.bedResidSd)}분씩 달랐어요.`);
   }
   const t = travelFor(m.socialJetlag);
   if (t) {
     out.push(t.city
-      ? `주말과 평일의 수면 중간 시각이 약 ${t.hours.toFixed(1)}시간 차이 나요. 비유하면 주말마다 ${t.city}에 다녀오는 셈이에요.`
-      : `주말과 평일의 수면 중간 시각 차이는 30분이 안 돼요. 거의 서울 안에서 지내는 셈이에요.`);
+      ? `주말에는 평일보다 수면 중간 시각이 ${t.hours.toFixed(1)}시간 ${m.socialJetlagSigned >= 0 ? "늦어요" : "빨라요"}.`
+      : `평일과 주말의 수면 중간 시각 차이는 30분이 안 돼요.`);
   }
   if (cls && Number.isFinite(cls.bedSdPct)) {
-    out.push(`취침 시각 편차는 학급 참고값 막대에서 ${cls.bedSdPct < 50 ? "작은 쪽" : "큰 쪽"}에 있어요.`);
+    out.push(`취침 시각 편차는 학급에서 ${cls.bedSdPct < 50 ? "작은 쪽" : "큰 쪽"}이에요.`);
   }
-  if (m.nValid < 10) out.push("기록이 10일보다 적어서 결과가 달라질 수 있어요.");
   return out.join(" ");
 }
 

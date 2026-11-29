@@ -1,8 +1,9 @@
 // 결과 화면 그리기. 개인 결과 페이지와 공개 자가진단이 같이 쓴다.
-// 유형 이름을 붙이지 않고, 학급 참고 막대 위의 위치로만 보여준다. 진단·단정 표현은 쓰지 않는다.
+// 색 약속: 파랑 = 평일, 주황 = 주말, 노랑 = 나, 회색 = 학급. 숫자는 글자색(검정)으로 크게.
+// 카드 제목은 그 카드가 말하는 내용을 문장으로 쓴다. 움직임은 motion.js가 카드마다 그 데이터를 그리는 방식으로 붙인다.
 import {
-  computeMetrics, compareToClass, travelFor, templateText, goalOptions, cleanRecords,
-  bed18ToHhmm, minToHhmm, TRAVEL, RULES,
+  computeMetrics, compareToClass, templateText, goalOptions, cleanRecords,
+  bed18ToHhmm, minToHhmm, RULES,
 } from "./calc.js";
 import { animateResults } from "./motion.js";
 import { PLAN_EXAMPLES, TIPS, SOURCES } from "./goals.js";
@@ -13,85 +14,8 @@ const WD = ["월", "화", "수", "목", "금", "토", "일"];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fin = Number.isFinite;
 const hours1 = (min) => (Math.round(min / 6) / 10).toFixed(1);
-const card = (title, body) => `<section class="card"><h2>${title}</h2>${body}</section>`;
-
-function posBar(pct, left, right, extra = "") {
-  if (!fin(pct)) return "";
-  const p = Math.min(97, Math.max(3, pct));
-  return `<div class="posbar" role="img" aria-label="학급 참고 막대에서 ${left} 0, ${right} 100 중 약 ${Math.round(pct)} 위치">
-    <div class="track"></div><div class="band"></div><div class="mid"></div>
-    ${extra}<div class="me" data-x="${p}"></div></div>
-    <div class="ends"><span>${left}</span><span>${right}</span></div>`;
-}
-
-function classNote(ref) {
-  if (!ref) return "";
-  return `<p class="note">막대: 파란 점이 나, 옅은 띠는 학급 가운데 80%, 세로줄은 학급 가운데값이에요.
-  <b>우리 학급 ${ref.n}명 기준 참고값</b>${ref.label ? ` (${esc(ref.label)})` : ""}이에요.</p>`;
-}
-
-function glance(m, cls, ref) {
-  const mean = (k) => (ref && ref.means && fin(ref.means[k]) ? ref.means[k] : NaN);
-  // theirs: 학급 참고 평균을 화면에 쓸 글자. 학급 참고값에 평균이 없으면 null이라 줄을 빼고 보여준다
-  const classMean = (theirs) => (theirs ? `<div class="row note"><span>학급 참고 평균</span><span>${theirs}</span></div>` : "");
-  const row = (label, mine, theirs, bar) => `<div class="metric">
-      <div class="row"><span class="label">${label}</span><span class="value">${mine}</span></div>
-      ${classMean(theirs)}${bar}</div>`;
-  let body = "";
-  if (fin(m.sleepMean)) {
-    const h = hours1(m.sleepMean), theirs = fin(mean("sleepMean")) ? `${hours1(mean("sleepMean"))}시간` : null;
-    body += `<div class="metric hero"><div class="label">평균 수면</div>
-      <div class="hero-num"><span class="num countup" data-to="${h}" data-dec="1">${h}</span><span class="unit">시간</span></div>
-      ${classMean(theirs)}${cls ? posBar(cls.sleepPct, "짧은 쪽", "긴 쪽") : ""}</div>`;
-  }
-  if (fin(m.bedResidSd)) body += row("취침 시각 편차", `±${Math.round(m.bedResidSd)}분`, fin(mean("bedResidSd")) ? `±${Math.round(mean("bedResidSd"))}분` : null,
-    cls ? posBar(cls.bedSdPct, "편차 작음", "편차 큼") : "");
-  if (fin(m.wakeResidSd)) body += row("기상 시각 편차", `±${Math.round(m.wakeResidSd)}분`, fin(mean("wakeResidSd")) ? `±${Math.round(mean("wakeResidSd"))}분` : null,
-    cls ? posBar(cls.wakeSdPct, "편차 작음", "편차 큼") : "");
-  if (!body) return card("한눈에", `<p class="note">기록이 더 필요해요. 편차는 ${RULES.minDaysSd}일 이상 기록이 있어야 보여요.</p>`);
-  return card("한눈에", `<p>${m.nValid}일 기록 · 보통 ${bed18ToHhmm(m.bedMean18)}쯤 자고 ${minToHhmm(m.wakeMean)}쯤 일어났어요.</p>${body}
-    <p class="note">편차는 평일·주말 차이를 뺀 뒤, 날마다 앞뒤로 움직인 정도(표준편차)예요.</p>${classNote(ref)}`);
-}
-
-function midSleep(m, cls, ref) {
-  if (!fin(m.midMean18)) return "";
-  return card("수면 중간 시각", `<div class="lead"><span>잠든 시각과 일어난 시각의 평균</span><span class="big">${bed18ToHhmm(m.midMean18)}</span></div>
-    ${cls ? posBar(cls.midPct, "이른 쪽", "늦은 쪽") : ""}
-    <p class="note">몸의 하루 리듬이 이른 편인지 늦은 편인지 볼 때 쓰는 값이에요.</p>${cls ? classNote(ref) : ""}`);
-}
-
-function jetlag(m, cls) {
-  const t = travelFor(m.socialJetlag);
-  if (!t) return card("사회적 시차", `<p class="note">주말 기록 ${RULES.minWeekend}일, 평일 기록 ${RULES.minWeekday}일 이상이 있어야 계산해요.</p>`);
-  const later = m.socialJetlagSigned >= 0 ? "늦게" : "일찍";
-  const chips = [`<span class="home${t.city ? "" : " on"}">서울</span>`]
-    .concat(TRAVEL.map((x) => `<span class="${t.city === x.city ? "on" : ""}">${x.city} ${x.h}h</span>`)).join("");
-  const line = t.city
-    ? `주말에는 평일보다 수면 중간 시각이 약 <b>${t.hours.toFixed(1)}시간</b> ${later} 와요. 비유하면 주말마다 <b>${t.city}</b>(서울과 ${t.cityHours}시간 차이)에 다녀오는 셈이에요.`
-    : `주말과 평일의 수면 중간 시각 차이가 30분이 안 돼요. <b>거의 서울 안</b>에서 지내는 셈이에요.`;
-  return card("사회적 시차 · 주말 시차 여행", `<p>${line}</p><div class="trip">${chips}</div>
-    ${cls ? posBar(cls.sjPct, "차이 작음", "차이 큼") : ""}`);
-}
-
-function weekdays(m) {
-  const any = m.byWeekday.some((w) => fin(w.bed18) || fin(w.wake));
-  if (!any) return card("요일별 평균", `<p class="note">요일마다 기록이 ${RULES.minPerWeekday}일 이상 쌓이면 보여줘요.</p>`);
-  const rows = m.byWeekday.map((w) => `<tr><td${w.weekday >= 5 ? ' class="we"' : ""}>${WD[w.weekday]}</td><td>${fin(w.bed18) ? bed18ToHhmm(w.bed18) : "–"}</td><td>${fin(w.wake) ? minToHhmm(w.wake) : "–"}</td></tr>`).join("");
-  return card("요일별 평균", `<table><tr><th>요일</th><th>그날 밤 잠든 시각</th><th>그날 아침 일어난 시각</th></tr>${rows}</table>
-    <p class="note">요일마다 기록이 ${RULES.minPerWeekday}일 미만이면 "–"로 숨겨요. 하루짜리 값은 우연이 크기 때문이에요.</p>`);
-}
-
-function similar(cls) {
-  const s = cls && cls.similar;
-  if (!s) return "";
-  if (s.count === null || s.count < RULES.minSimilarCount)
-    return card("나와 비슷한 패턴", `<p class="note">비슷한 패턴의 학급 인원이 ${RULES.minSimilarCount}명 미만이라 숫자를 보여주지 않아요.</p>`);
-  const mid = ["이른", "가운데", "늦은"][s.midBin];
-  const sj = s.sjBin ? "1시간 이상" : "1시간 미만";
-  return card("나와 비슷한 패턴", `<p class="count"><span class="big">${s.count}명</span> <span class="muted">/ ${s.n}명 (약 ${Math.round((s.count / s.n) * 100)}%)</span></p>
-    <p>수면 중간 시각이 학급에서 <b>${mid}</b> 쪽이고, 평일·주말 차이가 <b>${sj}</b>인 학생 수예요.</p>
-    <p class="note">학급 참고값에서 센 인원이에요. ${RULES.minSimilarCount}명 미만인 묶음은 보여주지 않아요.</p>`);
-}
+const card = (title, body, cls = "") => `<section class="card rc${cls ? " " + cls : ""}"><h2 class="rc-title">${title}</h2>${body}</section>`;
+const num = (v, dec, text) => `<span class="countup" data-to="${v}" data-dec="${dec}">${text ?? v}</span>`;
 
 // "7시간 51분"처럼. 1시간이 안 되면 "17분", 딱 떨어지면 "8시간"
 function hm(min) {
@@ -104,113 +28,165 @@ function josa(word, a, b) {
   const c = String(word).trim().slice(-1).charCodeAt(0);
   return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b;
 }
-function srcLink(s) {
-  return `<span class="src"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer"
-    aria-label="출처: ${esc(s.name)}, ${esc(s.lang)} 자료, 새 탭에서 열려요">출처: ${esc(s.name)}</a><span class="lang">${esc(s.lang)}</span></span>`;
+
+// ---------------------------------------------------------------- 시간 막대 (18:00 ~ 다음 날 12:00)
+// 막대 하나 = 하룻밤. 왼쪽 끝 잠든 시각, 오른쪽 끝 일어난 시각. 위치는 % 로 넣고 motion.js가 자라게 한다.
+const AX = 1080;
+const pct = (m18) => Math.min(100, Math.max(0, (m18 / AX) * 100)).toFixed(2);
+const axis = `<div class="tl-axis" aria-hidden="true"><span>18시</span><span>0시</span><span>6시</span><span>12시</span></div>`;
+function tlRow(label, bed18, sleep, kind, extra = "") {
+  if (!fin(bed18) || !fin(sleep)) return `<div class="tl-row"><span class="tl-lab ${kind}">${label}</span><span class="tl-track"></span></div>`;
+  return `<div class="tl-row"><span class="tl-lab ${kind}">${label}</span><span class="tl-track">
+    <i class="tl-bar ${kind}" data-x="${pct(bed18)}" data-w="${(pct(bed18 + sleep) - pct(bed18)).toFixed(2)}"${extra}></i></span></div>`;
 }
 
-// 세계와 비교: OECD가 모은 33개 나라의 하루 평균 수면 순위(한국의 자리)와, 그 사이에 내 평균을 넣어 본 자리(순위표에만),
-// 한국 중고등학생 주중 평균. 숫자는 world.js의 출처 그대로이고 위치만 보여 준다. rows는 cleanRecords 결과(평일 평균 계산용).
-// 목표 카드 뒤 맨 아래에 둔다: 결과 → 목표·계획 제출이라는 핵심 흐름을 길게 만들지 않으려고(2026-10-27).
-function world(m, rows) {
-  if (!fin(m.sleepMean)) return "";
-  const list = OECD_SLEEP, mine = m.sleepMean;
-  const all = list.map((c) => ({ ...c })).concat({ name: "나", min: mine, me: true }).sort((a, b) => b.min - a.min);
-  const meI = all.findIndex((r) => r.me), krI = all.findIndex((r) => r.name === "한국");
-  const kr = list.find((c) => c.name === "한국"), krRank = list.indexOf(kr) + 1;
-  const top = list[0], last = list[list.length - 1];
-  const avg = list.reduce((s, c) => s + c.min, 0) / list.length;
-  const lo = 360, hi = Math.max(top.min, mine);                      // 막대는 6시간에서 시작해 차이가 잘 보이게
-  const w = (v) => Math.min(100, Math.max(3, ((v - lo) / (hi - lo)) * 100)).toFixed(1);
-  const li = (r, i) => `<li class="lb-row${r.me ? " me" : ""}${r.name === "한국" ? " kr" : ""}"><span class="lb-rank">${i + 1}</span>`
-    + `<span class="lb-name">${esc(r.name)}</span><span class="lb-time">${hm(r.min)}</span><span class="lb-bar"><i data-w="${w(r.min)}"></i></span></li>`;
-  const show = [...new Set([0, 1, 2, meI - 1, meI, meI + 1, krI, all.length - 1])].filter((i) => i >= 0 && i < all.length).sort((a, b) => a - b);
-  let short = "", prev = -1;
-  for (const i of show) {
-    if (i > prev + 1) short += `<li class="lb-gap" aria-hidden="true">⋯</li>`;
-    short += li(all[i], i);
-    prev = i;
+// ---------------------------------------------------------------- 1. 밤 카드: 내 기록 전체
+function nightCard(m, rows) {
+  const valid = rows.filter((r) => fin(r.bed18) && fin(r.sleep));
+  const list = valid.slice(-21);                         // 너무 길면 최근 3주만
+  const bars = list.map((r) => tlRow(WD[r.wd], r.bed18, r.sleep, r.weekend ? "we" : "wd")).join("");
+  const more = valid.length > list.length ? `<p class="rn-note">최근 ${list.length}일만 그렸어요.</p>` : "";
+  const h = hours1(m.sleepMean);
+  const stat = (label, value) => `<div class="rn-stat"><span class="rn-sl">${label}</span><span class="rn-sv">${value}</span></div>`;
+  return `<section class="card rn">
+    <p class="rn-kicker">${m.nValid}일 기록</p>
+    <h2 class="rn-head">하루 평균 ${num(h, 1)}시간 잤어요</h2>
+    <div class="tl tl-night" role="img" aria-label="날짜별 잠든 시각과 일어난 시각 막대">${bars}${axis}</div>${more}
+    <div class="rn-stats">
+      ${stat("평균 잠든 시각", bed18ToHhmm(m.bedMean18))}
+      ${stat("평균 일어난 시각", minToHhmm(m.wakeMean))}
+      ${fin(m.bedResidSd) ? stat("취침 시각 편차", `±${num(Math.round(m.bedResidSd), 0)}분`) : ""}
+    </div>
+  </section>`;
+}
+
+// ---------------------------------------------------------------- 2. 평일과 주말
+function weekCard(m, rows) {
+  const g = (we) => rows.filter((r) => r.weekend === we && fin(r.bed18) && fin(r.sleep));
+  const wd = g(false), we = g(true);
+  const avg = (a, k) => a.reduce((s, r) => s + r[k], 0) / a.length;
+  let head, body = "";
+  if (wd.length >= RULES.minWeekday && we.length >= RULES.minWeekend) {
+    const bWd = avg(wd, "bed18"), sWd = avg(wd, "sleep"), bWe = avg(we, "bed18"), sWe = avg(we, "sleep");
+    const sj = m.socialJetlagSigned;
+    head = !fin(sj) || Math.abs(sj) < 30 ? "평일과 주말의 수면 시간대가 거의 같아요"
+      : `주말엔 ${hours1(Math.abs(sj))}시간 ${sj > 0 ? "늦게" : "일찍"} 자고 일어나요`;
+    // 주말 막대는 평일 자리에서 출발해 주말 자리로 옮겨 간다(motion.js: data-from)
+    body += `<div class="tl tl-week">
+      ${tlRow("평일", bWd, sWd, "wd")}
+      ${tlRow("토·일", bWe, sWe, "we", ` data-from="${pct(bWd)}"`)}${axis}</div>
+      <div class="wk-nums">
+        <div><span class="wk-k"><span class="wk-l wd">평일</span><span class="wk-s">${hm(sWd)}</span></span><span class="wk-v">${bed18ToHhmm(bWd)} – ${minToHhmm(bWd + sWd - 360)}</span></div>
+        <div><span class="wk-k"><span class="wk-l we">토·일요일</span><span class="wk-s">${hm(sWe)}</span></span><span class="wk-v">${bed18ToHhmm(bWe)} – ${minToHhmm(bWe + sWe - 360)}</span></div>
+      </div>`;
+  } else {
+    head = "평일과 주말 비교";
+    body += `<p class="rc-empty">평일 ${RULES.minWeekday}일, 주말 ${RULES.minWeekend}일 이상 기록하면 보여 줘요.</p>`;
   }
-  const diff = top.min - kr.min;
-  const facts = [
-    `가장 짧은 나라는 ${last.name}(${hm(last.min)}), 가장 긴 나라는 ${top.name}(${hm(top.min)})${josa(top.name, "이에요", "예요")}.
-      ${top.name}${josa(top.name, "과", "와")} 한국은 하루 ${hm(diff)} 차이라서, 1년이면 약 ${Math.round((diff * 365) / 1440)}일이에요.`,
-    `${list.length}개 나라 평균은 ${hm(avg)}이에요. 내 평균과는 하루 ${hm(Math.abs(avg - mine))} 차이예요.`,
-    `내 평균대로라면 1년에 약 ${Math.round((mine * 365) / 1440)}일을 자는 셈이에요.`,
-  ];
-  const wd = rows.filter((r) => !r.weekend && fin(r.sleep)).map((r) => r.sleep);
-  const myWd = wd.length >= RULES.minWeekday ? wd.reduce((s, x) => s + x, 0) / wd.length : NaN;
-  const t = KR_TEEN_WEEKDAY;
-  const teen = `<div class="metric"><div class="label">한국 중고등학생과 비교 (학교 가는 날)</div>
-    ${fin(myWd) ? `<div class="row"><span>내 평일 평균</span><span class="value">${(myWd / 60).toFixed(1)}시간</span></div>` : ""}
-    <div class="row note"><span>${t.year}년 남학생 주중 평균</span><span>${t.boys.toFixed(1)}시간</span></div>
-    <div class="row note"><span>${t.year}년 여학생 주중 평균</span><span>${t.girls.toFixed(1)}시간</span></div>
-    ${fin(myWd) ? "" : `<p class="note">평일 기록이 ${RULES.minWeekday}일 이상이면 내 평일 평균도 함께 보여줘요.</p>`}</div>`;
-  return card("세계와 비교", `<div class="lead"><span>한국은 하루 평균 ${hm(kr.min)}을 자요. OECD가 모은 ${list.length}개 나라 중</span>
-    <span class="big"><span class="countup" data-to="${krRank}" data-dec="0">${krRank}</span>번째<span class="of"> / ${list.length}개 나라</span></span></div>
-    <ol class="lb" aria-label="하루 평균 수면이 긴 순서, 나를 넣은 표">${short}</ol>
-    <details class="lb-more"><summary>${all.length}자리 전체 보기</summary><ol class="lb">${all.map(li).join("")}</ol></details>
-    <ul class="facts">${facts.map((f) => `<li>${f}</li>`).join("")}</ul>
-    ${teen}
-    <p class="note">나라별 값은 대부분 15~64세의 하루 평균 수면으로, 평일과 주말을 합친 값이에요. 조사 연도는 나라마다 달라요(1998~2019년, 한국 ${kr.year}년).
-    중고등학생 값은 학교 가는 날의 평균이에요.</p>
-    <div class="srcs">${srcLink(WORLD_SOURCES.oecd)}${srcLink(WORLD_SOURCES.kdca)}</div>`);
+  const days = m.byWeekday.map((w) => `<tr class="${w.weekday >= 5 ? "we" : "wd"}"><th scope="row">${WD[w.weekday]}</th>
+    <td>${fin(w.bed18) ? bed18ToHhmm(w.bed18) : "–"}</td><td>${fin(w.wake) ? minToHhmm(w.wake) : "–"}</td></tr>`).join("");
+  if (m.byWeekday.some((w) => fin(w.bed18) || fin(w.wake))) {
+    body += `<p class="rc-sub">요일별 평균</p><table class="days"><thead><tr><th></th><th scope="col">그날 밤 잠든 시각</th><th scope="col">그날 아침 일어난 시각</th></tr></thead><tbody>${days}</tbody></table>`;
+  }
+  return card(head, body);
 }
 
-function selfVsMeasured(m, cls, survey) {
+// ---------------------------------------------------------------- 3. 학급 안에서 내 자리
+// 회색 띠: 학급 가운데 80%(10~90%), 진한 회색: 가운데 50%(25~75%), 세로줄: 가운데값, 노란 점: 나.
+// 막대 양 끝은 학급 10% 값과 90% 값보다 조금 넓게 잡는다.
+function classCard(m, cls, ref) {
+  if (!ref || !cls) return "";
+  const q = ref.quantiles || {};
+  const rowsDef = [
+    ["수면 시간", "sleepMean", m.sleepMean, (v) => `${hours1(v)}시간`, "짧음", "김"],
+    ["취침 시각 편차", "bedResidSd", m.bedResidSd, (v) => `±${Math.round(v)}분`, "작음", "큼"],
+    ["기상 시각 편차", "wakeResidSd", m.wakeResidSd, (v) => `±${Math.round(v)}분`, "작음", "큼"],
+    ["수면 중간 시각", "midMean18", m.midMean18, (v) => bed18ToHhmm(v), "이름", "늦음"],
+    ["평일·주말 차이", "socialJetlag", m.socialJetlag, (v) => `${hours1(v)}시간`, "작음", "큼"],
+  ];
+  const rows = rowsDef.map(([label, key, v, fmt, lo, hi]) => {
+    const qq = q[key];
+    if (!qq || !fin(v)) return "";
+    const pad = (qq.p90 - qq.p10) * 0.35 || 1;
+    const min = Math.min(qq.p10 - pad, v), max = Math.max(qq.p90 + pad, v);
+    const p = (x) => (((x - min) / (max - min)) * 100).toFixed(2);
+    return `<div class="cp">
+      <div class="cp-top"><span class="cp-l">${label}</span><span class="cp-v">${fmt(v)}</span></div>
+      <div class="cp-bar" role="img" aria-label="${label}: 나 ${fmt(v)}, 학급 가운데값 ${fmt(qq.p50)}">
+        <i class="cp-80" data-x="${p(qq.p10)}" data-w="${(p(qq.p90) - p(qq.p10)).toFixed(2)}"></i>
+        <i class="cp-50" data-x="${p(qq.p25)}" data-w="${(p(qq.p75) - p(qq.p25)).toFixed(2)}"></i>
+        <i class="cp-mid" data-x="${p(qq.p50)}"></i>
+        <i class="cp-me" data-x="${p(v)}"></i>
+      </div>
+      <div class="cp-ends"><span>${lo}</span><span>학급 가운데 ${fmt(qq.p50)}</span><span>${hi}</span></div>
+    </div>`;
+  }).join("");
+  if (!rows) return "";
+  const s = cls.similar;
+  const sim = s && s.count !== null && s.count >= RULES.minSimilarCount
+    ? `<p class="cp-sim"><b>${num(s.count, 0)}명</b> / ${s.n}명이 나와 비슷해요. 수면 중간 시각이 학급에서 ${["이른", "가운데", "늦은"][s.midBin]} 쪽이고 평일·주말 차이가 ${s.sjBin ? "1시간 이상" : "1시간 미만"}인 학생 수예요.</p>`
+    : "";
+  return card(`우리 학급 ${ref.n}명 사이에서 내 자리`, `<div class="cp-legend" aria-hidden="true"><span><i class="lg-me"></i>나</span><span><i class="lg-50"></i>학급 가운데 절반</span><span><i class="lg-80"></i>학급 80%</span></div>
+    ${rows}${sim}`);
+}
+
+// ---------------------------------------------------------------- 4. 내 생각과 기록
+function selfCard(m, cls, survey) {
   if (!survey) return "";
   let body = "";
   const s = Number(survey.selfRegularity);
   if (s >= 1 && s <= 5 && cls && fin(cls.bedSdPct)) {
     const think = ((s - 1) / 4) * 100, real = 100 - cls.bedSdPct;
-    const extra = `<div class="me alt" data-x="${Math.min(97, Math.max(3, think))}" title="내 생각"></div>`;
-    body += `<div class="metric"><div class="label">생활 규칙성</div>${posBar(real, "덜 규칙적", "더 규칙적", extra)}
-      <p class="note">빈 원: 시작 설문에서 고른 ${s}점(1~5) · 파란 점: 기록으로 본 취침 시각 편차의 학급 내 위치</p></div>`;
+    const c = (x) => Math.min(97, Math.max(3, x)).toFixed(1);
+    body += `<div class="sv"><p class="sv-l">생활 규칙성</p>
+      <div class="sv-bar" role="img" aria-label="내 생각 ${s}점, 기록으로 본 위치 ${Math.round(real)}">
+        <i class="sv-think" data-x="${c(think)}"><span>생각</span></i><i class="sv-real" data-x="${c(real)}"><span>기록</span></i></div>
+      <div class="cp-ends"><span>덜 규칙적</span><span>더 규칙적</span></div></div>`;
   }
   const e = Number(survey.expectedWeekendDelayH);
   if (survey.expectedWeekendDelayH !== null && survey.expectedWeekendDelayH !== undefined && survey.expectedWeekendDelayH !== "" && fin(e) && fin(m.wakeGap)) {
-    body += `<div class="metric"><div class="label">주말에 늦게 일어나는 시간</div>
-      <div class="row"><span>내 생각</span><span class="value">${e.toFixed(1)}시간</span></div>
-      <div class="row"><span>기록</span><span class="value">${(m.wakeGap / 60).toFixed(1)}시간</span></div></div>`;
+    body += `<div class="sv"><p class="sv-l">주말에 늦게 일어나는 시간</p>
+      <div class="sv-two"><div><span class="sv-k">생각</span><b>${e.toFixed(1)}시간</b></div><div><span class="sv-k">기록</span><b>${num((m.wakeGap / 60).toFixed(1), 1)}시간</b></div></div></div>`;
   }
   if (!body) return "";
-  return card("내 생각과 기록 비교", body + `<p class="note">생각과 기록이 다른 건 흔한 일이에요.</p>`);
+  return card("내 생각과 기록", body);
 }
 
-function trendChart(m) {
+// ---------------------------------------------------------------- 5. 취침 시각 추세
+function trendCard(m) {
   const pts = m.trend;
   const ys = pts.flatMap((p) => [p.bed18, p.avg7]).filter(fin);
-  if (pts.length < RULES.trendWindow || !ys.length) return card("취침 시각 추세", `<p class="note">${RULES.trendWindow}일 이상 기록하면 추세를 보여줘요.</p>`);
-  const W = 320, H = 180, L = 40, R = 8, T = 10, B = 26;
-  let lo = Math.floor((Math.min(...ys) - 15) / 60) * 60, hi = Math.ceil((Math.max(...ys) + 15) / 60) * 60;
+  if (pts.length < RULES.trendWindow || !ys.length) return card("취침 시각 추세", `<p class="rc-empty">${RULES.trendWindow}일 이상 기록하면 보여 줘요.</p>`);
+  const W = 320, H = 170, L = 38, R = 6, T = 8, B = 22;
+  const lo = Math.floor((Math.min(...ys) - 15) / 60) * 60, hi = Math.ceil((Math.max(...ys) + 15) / 60) * 60;
   const x = (i) => L + (pts.length === 1 ? 0 : (i / (pts.length - 1)) * (W - L - R));
   const y = (v) => T + ((v - lo) / (hi - lo)) * (H - T - B);           // 아래로 갈수록 늦게 잠
   let g = "";
   const step = hi - lo > 360 ? 120 : 60;
-  for (let v = lo; v <= hi; v += step) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 4}" y="${y(v) + 3}" text-anchor="end">${bed18ToHhmm(v)}</text>`;
+  for (let v = lo; v <= hi; v += step) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${bed18ToHhmm(v)}</text>`;
   const ticks = [0, Math.floor((pts.length - 1) / 2), pts.length - 1];
-  ticks.forEach((i, j) => { g += `<text x="${x(i)}" y="${H - 8}" text-anchor="${["start", "middle", "end"][j]}">${pts[i].date.slice(5).replace("-", "/")}</text>`; });
-  const dots = pts.map((p, i) => (fin(p.bed18) ? `<circle class="dot" cx="${x(i)}" cy="${y(p.bed18)}" r="4"/>` : "")).join("");
+  ticks.forEach((i, j) => { g += `<text x="${x(i)}" y="${H - 4}" text-anchor="${["start", "middle", "end"][j]}">${pts[i].date.slice(5).replace("-", "/")}</text>`; });
+  const wdOf = (iso) => { const d = new Date(iso + "T00:00:00Z").getUTCDay(); return d === 0 || d === 6; };
+  const dots = pts.map((p, i) => (fin(p.bed18) ? `<circle class="dot${wdOf(p.date) ? " we" : ""}" cx="${x(i).toFixed(1)}" cy="${y(p.bed18).toFixed(1)}" r="4"/>` : "")).join("");
   const segs = [];
   let seg = null;
   pts.forEach((p, i) => {
     if (!fin(p.avg7)) { seg = null; return; }
-    if (!seg) { seg = { d: "", x0: x(i), x1: x(i) }; segs.push(seg); }
+    if (!seg) { seg = { d: "" }; segs.push(seg); }
     seg.d += `${seg.d ? "L" : "M"}${x(i).toFixed(1)},${y(p.avg7).toFixed(1)}`;
-    seg.x1 = x(i);
   });
-  const span = W - L - R;
-  const lines = segs.map((s) => `<path class="trend" pathLength="1" data-d0="${((s.x0 - L) / span).toFixed(3)}" data-dl="${Math.max(0.05, (s.x1 - s.x0) / span).toFixed(3)}" d="${s.d}"/>`).join("");
-  // 기록이 없는 기간(예: 9월 기준선과 본조사 사이)이 7일 이상이면 그래프가 끊긴 이유를 알려 준다
-  let gap = 0, run = 0;
-  for (const p of pts) { run = fin(p.bed18) ? 0 : run + 1; gap = Math.max(gap, run); }
-  const gapNote = gap >= RULES.trendWindow ? ` 기록이 없는 ${gap}일 동안은 선이 끊겨요.` : "";
-  return card("취침 시각 추세", `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="날짜별 취침 시각과 7일 평균">${g}${dots}${lines}</svg>
-    <div class="legend"><span><i class="ld"></i>날마다의 취침</span><span><i class="ll"></i>7일 평균(추세)</span></div>
-    <p class="note">점이 위아래로 튀는 건 날마다의 차이이고, 선이 천천히 움직이는 건 추세예요. 선은 그날까지 7일 중 ${RULES.trendMinValues}일 이상 기록이 있을 때만 그려요.${gapNote}</p>`);
+  const lines = segs.map((s) => `<path class="trend" d="${s.d}"/>`).join("");
+  const first = pts.find((p) => fin(p.avg7)), last = [...pts].reverse().find((p) => fin(p.avg7));
+  let head = "취침 시각 추세";
+  if (first && last && first !== last) {
+    const d = last.avg7 - first.avg7;
+    head = Math.abs(d) < 10 ? "취침 시각이 일정하게 이어졌어요" : `7일 평균 취침이 ${Math.round(Math.abs(d))}분 ${d > 0 ? "늦어졌어요" : "빨라졌어요"}`;
+  }
+  return card(head, `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="날짜별 취침 시각과 7일 평균">${g}${lines}${dots}</svg>
+    <div class="legend"><span><i class="ld"></i>평일</span><span><i class="ld we"></i>토·일요일</span><span><i class="ll"></i>7일 평균</span></div>`);
 }
 
-// 목표 하나를 고르면 그 목표의 실천 계획 예시와 팁(출처 링크)이 보인다. 팁이 아직 없으면 예시만 보인다.
+// ---------------------------------------------------------------- 6. 목표
 function goalHelp(g) {
   const tips = TIPS[g.id] || [];
   const tip = (t) => {
@@ -225,14 +201,12 @@ function goalHelp(g) {
 }
 
 // withForm이면(개인 결과 페이지) 이 페이지 안에서 목표와 실천 계획 한 줄을 제출한다(Netlify Forms "goal-submit").
-// 확인 코드는 숨은 칸으로 자동으로 붙는다. 없으면(공개 자가진단) 제출 없이, 고른 목표는 이 기기에만 저장된다고 알린다.
-// goalUntil(예: "12월 6일")이 있으면(개인 결과 페이지) 목표 기간을 조사 끝날까지로 적는다.
-// 받는 날에 따라 남은 기간이 7~13일이라 "이번 주"라고 하면 일주일 뒤 그만둘 수 있기 때문이다.
-function feedback(text, m, storageKey, withForm, goalUntil) {
-  const goals = goalOptions(m);
+// goalUntil(예: "12월 6일")이 있으면 목표 기간을 조사 끝날까지로 적는다.
+function goalCard(text, storageKey, withForm, goalUntil) {
+  const goals = goalOptions();
   let saved = null;
   try { saved = storageKey ? localStorage.getItem(storageKey) : null; } catch (e) { saved = null; }
-  const radios = goals.map((g) => `<label><input type="radio" name="goal" value="${g.id}" ${saved === g.id ? "checked" : ""}><span>${esc(g.text)}</span></label>`).join("");
+  const radios = goals.map((g, i) => `<label><input type="radio" name="goal" value="${g.id}" ${saved === g.id ? "checked" : ""}><span class="g-n">${i + 1}</span><span>${esc(g.text)}</span></label>`).join("");
   const submit = withForm
     ? `<form class="goal-form" novalidate>
       <label class="field-label" for="goal-plan">실천 계획 한 줄 <span class="req">필수</span></label>
@@ -240,13 +214,80 @@ function feedback(text, m, storageKey, withForm, goalUntil) {
       <p class="hp" aria-hidden="true"><label>비워 두세요 <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
       <button type="submit" class="primary goal-submit" disabled>목표와 계획 제출하기</button>
       <p class="form-msg" role="status" aria-live="polite"></p>
-    </form>
-    <p class="note">목표를 고르고 실천 계획 한 줄을 쓴 뒤 제출해 주세요. 이름 대신 확인 코드만 함께 보내고, 제출해야 연구자에게 전해져요. 다시 제출하면 마지막에 낸 것으로 바뀌어요.</p>`
-    : `<p class="note">고른 목표는 이 기기 브라우저에만 저장돼요. 다른 곳으로 보내지 않아요.</p>`;
-  const title = goalUntil ? `설명과 ${esc(goalUntil)}까지의 목표` : "설명과 이번 주 목표";
-  const ask = goalUntil ? `${esc(goalUntil)}까지 해 볼 것 하나만 골라 보세요.` : "이번 주에 해볼 것 하나만 골라 보세요.";
-  return card(title, `<p>${esc(text)}</p>
-    <p><b>${ask}</b></p><div class="goals">${radios}</div>${goals.map(goalHelp).join("")}${submit}`);
+    </form>`
+    : "";
+  const title = goalUntil ? `${esc(goalUntil)}까지 해 볼 것 하나` : "이번 주에 해 볼 것 하나";
+  return card(title, `<p class="g-text">${esc(text)}</p><div class="goals">${radios}</div>${goals.map(goalHelp).join("")}${submit}`, "goal");
+}
+
+// ---------------------------------------------------------------- 7. 세계와 비교
+function srcLink(s) {
+  return `<span class="src"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer"
+    aria-label="출처: ${esc(s.name)}, ${esc(s.lang)} 자료, 새 탭에서 열려요">출처: ${esc(s.name)}</a><span class="lang">${esc(s.lang)}</span></span>`;
+}
+function worldCard(m, rows) {
+  if (!fin(m.sleepMean)) return "";
+  const list = OECD_SLEEP, mine = m.sleepMean;
+  const all = list.map((c) => ({ ...c })).concat({ name: "나", min: mine, me: true }).sort((a, b) => b.min - a.min);
+  const meI = all.findIndex((r) => r.me), krI = all.findIndex((r) => r.name === "한국");
+  const kr = list.find((c) => c.name === "한국");
+  const top = list[0], last = list[list.length - 1];
+  const lo = 360, hi = Math.max(top.min, mine);
+  const w = (v) => Math.min(100, Math.max(3, ((v - lo) / (hi - lo)) * 100)).toFixed(1);
+  const li = (r, i) => `<li class="lb-row${r.me ? " me" : ""}${r.name === "한국" ? " kr" : ""}"><span class="lb-rank">${i + 1}</span>`
+    + `<span class="lb-name">${esc(r.name)}</span><span class="lb-time">${hm(r.min)}</span><span class="lb-bar"><i data-w="${w(r.min)}"></i></span></li>`;
+  const show = [...new Set([0, 1, 2, meI - 1, meI, meI + 1, krI, all.length - 1])].filter((i) => i >= 0 && i < all.length).sort((a, b) => a - b);
+  let short = "", prev = -1;
+  for (const i of show) {
+    if (i > prev + 1) short += `<li class="lb-gap" aria-hidden="true">⋯</li>`;
+    short += li(all[i], i);
+    prev = i;
+  }
+  const wd = rows.filter((r) => !r.weekend && fin(r.sleep)).map((r) => r.sleep);
+  const myWd = wd.length >= RULES.minWeekday ? wd.reduce((s, x) => s + x, 0) / wd.length : NaN;
+  const t = KR_TEEN_WEEKDAY;
+  const teen = `<div class="teen"><p class="rc-sub">한국 중고등학생 평일 평균 (${t.year}년)</p>
+    <div class="teen-row">${fin(myWd) ? `<div class="me"><span>나</span><b>${(myWd / 60).toFixed(1)}시간</b></div>` : ""}
+    <div><span>남학생</span><b>${t.boys.toFixed(1)}시간</b></div><div><span>여학생</span><b>${t.girls.toFixed(1)}시간</b></div></div></div>`;
+  return card(`${all.length}개 자리 중 ${num(meI + 1, 0)}번째로 오래 자요`, `
+    <p class="g-text">OECD ${list.length}개 나라의 하루 평균 수면 사이에 내 평균을 넣었어요. 가장 긴 나라는 ${top.name}(${hm(top.min)}), 가장 짧은 나라는 ${last.name}(${hm(last.min)})${josa(last.name, "이에요", "예요")}. 한국은 ${hm(kr.min)}이에요.</p>
+    <ol class="lb" aria-label="하루 평균 수면이 긴 순서, 나를 넣은 표">${short}</ol>
+    <details class="lb-more"><summary>전체 보기</summary><ol class="lb">${all.map(li).join("")}</ol></details>
+    ${teen}
+    <p class="rc-foot">나라별 값은 15~64세, 평일과 주말을 합친 평균이고 조사 연도는 1998~2019년이에요(한국 ${kr.year}년).</p>
+    <div class="srcs">${srcLink(WORLD_SOURCES.oecd)}${srcLink(WORLD_SOURCES.kdca)}</div>`, "world");
+}
+
+// ---------------------------------------------------------------- 그리기
+export function renderResults(el, { records, survey, classRef, feedbackText, storageKey, checkCode, goalUntil }) {
+  const m = computeMetrics(records);
+  if (m.nValid < 3) {
+    el.innerHTML = card("기록이 더 필요해요", `<p>쓸 수 있는 기록이 ${m.nValid}일이에요. 3일 이상 넣어 주세요.</p>
+      <p class="rc-foot">잠든 시각이 18:00~06:00 밖이거나 수면이 3시간 미만·14시간 초과인 날은 빠져요.</p>`);
+    return m;
+  }
+  const rows = cleanRecords(records);
+  const cls = compareToClass(m, classRef);
+  const text = feedbackText || templateText(m, cls);
+  const goals = goalOptions();
+  const formOk = /^[0-9a-f]{8}$/.test(checkCode || "");      // 개인 결과 페이지에서만 확인 코드가 있다
+  el.innerHTML = [nightCard(m, rows), weekCard(m, rows), classCard(m, cls, classRef), selfCard(m, cls, survey),
+    trendCard(m), goalCard(text, storageKey, formOk, goalUntil), worldCard(m, rows)].join("");
+  animateResults(el);
+  const form = el.querySelector(".goal-form");
+  const chosen = () => el.querySelector('input[name="goal"]:checked');
+  const ready = () => { if (form) form.querySelector(".goal-submit").disabled = !(chosen() && form.plan.value.trim()); };
+  const choose = (id) => {
+    el.querySelectorAll(".goal-help").forEach((h) => { h.hidden = h.dataset.goal !== id; });
+    ready();
+  };
+  if (chosen()) choose(chosen().value);
+  el.querySelectorAll('input[name="goal"]').forEach((r) => r.addEventListener("change", () => {
+    choose(r.value);
+    try { if (storageKey) localStorage.setItem(storageKey, r.value); } catch (e) { /* 저장 못 해도 화면은 그대로 */ }
+  }));
+  if (form) setupGoalForm(form, { goals, chosen, ready, checkCode, draftKey: storageKey ? `${storageKey}-plan` : null });
+  return m;
 }
 
 // 목표 제출: 같은 사이트로 POST. 성공·실패를 알려 주고, 실패해도 쓴 글은 그대로 둔다(이 기기에도 임시 저장).
@@ -263,45 +304,12 @@ function setupGoalForm(form, { goals, chosen, ready, checkCode, draftKey }) {
     const c = chosen(), plan = form.plan.value.trim();
     if (!c || !plan) { msg.className = "form-msg err"; msg.textContent = "목표를 고르고 실천 계획 한 줄을 써 주세요."; return; }
     const goal = goals.find((x) => x.id === c.value);
-    btn.disabled = true; msg.className = "form-msg"; msg.textContent = "보내는 중이에요…";
+    btn.disabled = true; msg.className = "form-msg"; msg.textContent = "보내는 중…";
     const ok = await submitNetlifyForm("goal-submit", { code: checkCode, goal: goal ? goal.text : c.value, plan,
       "bot-field": form.elements["bot-field"].value });
     msg.className = ok ? "form-msg ok" : "form-msg err";
-    msg.textContent = ok ? "제출했어요. 고마워요. 다시 제출하면 마지막에 낸 것으로 바뀌어요."
-      : "제출하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 쓴 내용은 그대로 있어요.";
+    msg.textContent = ok ? "제출했어요. 다시 제출하면 마지막 것으로 바뀌어요."
+      : "제출하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.";
     ready();
   });
-}
-
-export function renderResults(el, { records, survey, classRef, feedbackText, storageKey, checkCode, goalUntil }) {
-  const m = computeMetrics(records);
-  if (m.nValid < 3) {
-    el.innerHTML = card("결과", `<p>쓸 수 있는 기록이 ${m.nValid}일이에요. 3일 이상이면 보여드릴게요.</p>
-      <p class="note">취침이 18:00~06:00 밖이거나, 수면이 3시간 미만·14시간 초과인 날은 계산에서 빠져요.</p>`);
-    return m;
-  }
-  const cls = compareToClass(m, classRef);
-  const text = feedbackText || templateText(m, cls);
-  const goals = goalOptions(m);
-  const formOk = /^[0-9a-f]{8}$/.test(checkCode || "");      // 개인 결과 페이지에서만 확인 코드가 있다
-  el.innerHTML = [glance(m, cls, classRef), midSleep(m, cls, classRef), jetlag(m, cls), weekdays(m), similar(cls),
-    selfVsMeasured(m, cls, survey), trendChart(m), feedback(text, m, storageKey, formOk, goalUntil), world(m, cleanRecords(records))].join("");
-  // 보안 정책(CSP)이 HTML 속 style 속성을 막으므로 위치와 막대 길이는 그린 뒤 JS로 넣는다
-  el.querySelectorAll("[data-x]").forEach((d) => { d.style.left = `${d.dataset.x}%`; });
-  el.querySelectorAll("[data-w]").forEach((d) => { d.style.width = `${d.dataset.w}%`; });
-  animateResults(el);
-  const form = el.querySelector(".goal-form");
-  const chosen = () => el.querySelector('input[name="goal"]:checked');
-  const ready = () => { if (form) form.querySelector(".goal-submit").disabled = !(chosen() && form.plan.value.trim()); };
-  const choose = (id) => {
-    el.querySelectorAll(".goal-help").forEach((h) => { h.hidden = h.dataset.goal !== id; });
-    ready();
-  };
-  if (chosen()) choose(chosen().value);
-  el.querySelectorAll('input[name="goal"]').forEach((r) => r.addEventListener("change", () => {
-    choose(r.value);
-    try { if (storageKey) localStorage.setItem(storageKey, r.value); } catch (e) { /* 저장 못 해도 화면은 그대로 */ }
-  }));
-  if (form) setupGoalForm(form, { goals, chosen, ready, checkCode, draftKey: storageKey ? `${storageKey}-plan` : null });
-  return m;
 }

@@ -20,7 +20,8 @@
 | 파일 | 내용 |
 |---|---|
 | `assets/calc.js` | 계산 엔진 (브라우저·Node 공용) |
-| `assets/render.js` | 결과 화면 |
+| `assets/render.js`, `assets/results.css` | 결과 화면. 색 약속: 파랑 평일, 주황 토·일요일, 노랑 나, 회색 학급. 카드 제목은 그 카드의 내용을 문장으로 |
+| `assets/motion.js` | 결과 화면 움직임(anime.js): 카드가 화면에 들어오면 막대가 자라고, 내 점이 학급 띠 위 제자리로 가고, 숫자가 올라가고, 추세선이 그려짐. 움직임 줄이기 설정이면 끔 |
 | `assets/tokens.css` | **디자인 토큰**: 색, 글꼴, 크기, 여백, 모서리, 움직임 값. 다크 모드도 같은 이름에 값만 바꿈. 모든 화면은 이 값만 써요 |
 | `start/index.html`, `assets/start.js` | 시작 설문(이름, 참여 동의, 규칙성 1~5, 주말 기상 지연 예상). Netlify Forms `start-survey` |
 | `review/index.html`, `assets/review.js` | 사용 후기(사전등록 9장 문항, 이름 포함). Netlify Forms `review-survey`. 14일차(11/29) 배포부터 올리고 12/7에 안내 |
@@ -31,7 +32,7 @@
 | `assets/fonts/pretendard/` | Pretendard 글꼴(1.3.9, 가변 글꼴 나눔 파일). CSP 때문에 외부 CDN 대신 직접 넣음. SIL OFL 1.1, `LICENSE.txt` 함께 둠 |
 | `assets/selfcheck.js`, `assets/personal.js` | 공개 / 개인 페이지 동작 |
 | `assets/landing.js`, `assets/landing.css` | 공개 자가진단 첫 화면(밤 띠): 예시 2주를 막대로 펼치고 "매일 같은 시각이라면" 토글. 공개 자가진단에만 쓰고 개인 결과 페이지에는 넣지 않음 |
-| `assets/vendor/anime/` | anime.js 4.5.0 (MIT, `LICENSE.md` 함께 둠). CSP 때문에 CDN 대신 직접 넣음. 첫 화면 움직임에만 씀 |
+| `assets/vendor/anime/` | anime.js 4.5.0 (MIT, `LICENSE.md` 함께 둠). CSP 때문에 CDN 대신 직접 넣음. 첫 화면과 결과 화면 움직임에 씀 |
 | `assets/crypto.js`, `tools/seal.py` | 개인 결과 암호화(AES-256-GCM)와 풀기 |
 | `assets/class_ref.js` | 학급 참고값: 분위수와 묶음별 인원만, 개인 값 없음. `tools/make_class_ref.py`로 만듦 |
 | `tools/metrics_ref.py` | `calc.js`와 같은 계산의 파이썬 판 |

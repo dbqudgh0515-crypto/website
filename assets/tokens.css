@@ -34,12 +34,22 @@
   --color-night-grid: #262C52;      /* 눈금선, 토글 바탕 */
   --color-night-weekday: #8796F4;
   --color-night-weekend: #E58C4C;
+  --color-me-night: #FFD24D;         /* 밤 띠 위의 나(노랑) */
+
+  /* 색: 결과 화면. 나 = 노랑, 학급 = 회색 */
+  --color-me: #FFC629;              /* 나를 나타내는 점·막대 */
+  --color-me-soft: #FFF3C7;         /* 나를 강조하는 바탕 */
+  --color-class-80: #E3E6EB;        /* 학급 80% 띠 */
+  --color-class-50: #BFC5CF;        /* 학급 가운데 절반 띠 */
 
   /* 글꼴: Pretendard(assets/fonts/pretendard, SIL OFL 1.1)를 사이트에 직접 넣었다 */
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
     "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   --fs-display: clamp(36px, 10.5vw, 56px);   /* 공개 자가진단 첫 화면 제목 */
-  --fs-hero: 60px;      /* 평균 수면 같은 가장 큰 숫자 */
+  --fs-hero: 60px;
+  --fs-rn-head: clamp(30px, 8.4vw, 40px);     /* 결과 맨 위 문장 */
+  --fs-rc-title: 21px;                         /* 결과 카드 제목 문장 */
+  --fs-stat: 30px;                             /* 결과 카드 안 큰 숫자 */      /* 평균 수면 같은 가장 큰 숫자 */
   --fs-big: 40px;       /* 카드의 대표 숫자 */
   --fs-value: 22px;     /* 줄 오른쪽 값 */
   --fs-h1: 27px;
@@ -120,6 +130,10 @@
     --color-weekend-soft: #3C302C;
     --color-border: #3E424A;
     --color-band: #363C57;
+    --color-me: #FFD24D;
+    --color-me-soft: #3A331C;
+    --color-class-80: #2C3039;
+    --color-class-50: #4B515E;
   }
 }
 :root[data-theme="dark"] {
@@ -138,4 +152,8 @@
   --color-weekend-soft: #3C302C;
   --color-border: #3E424A;
   --color-band: #363C57;
+  --color-me: #FFD24D;
+  --color-me-soft: #3A331C;
+  --color-class-80: #2C3039;
+  --color-class-50: #4B515E;
 }
