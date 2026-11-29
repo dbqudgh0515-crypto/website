@@ -26,30 +26,10 @@
   --color-error: var(--color-weekend-ink);   /* 오류 문구. 새 색을 늘리지 않고 주말 글자색을 쓴다 */
   --color-focus: var(--color-accent);
 
-  /* 색: 공개 자가진단 첫 화면의 밤 띠. 밝은/어두운 모드 모두 같은 밤색을 쓴다(밤을 그리는 화면이라).
-     막대 색은 다크 모드의 평일·주말 색과 같다 */
-  --color-night: #161A33;           /* 밤 띠 배경: 강조색을 아주 어둡게 */
-  --color-night-ink: #ECEEF2;
-  --color-night-ink-2: #A9B0C8;
-  --color-night-grid: #262C52;      /* 눈금선, 토글 바탕 */
-  --color-night-weekday: #8796F4;
-  --color-night-weekend: #E58C4C;
-  --color-me-night: #FFD24D;         /* 밤 띠 위의 나(노랑) */
-
-  /* 색: 결과 화면. 나 = 노랑, 학급 = 회색 */
-  --color-me: #FFC629;              /* 나를 나타내는 점·막대 */
-  --color-me-soft: #FFF3C7;         /* 나를 강조하는 바탕 */
-  --color-class-80: #E3E6EB;        /* 학급 80% 띠 */
-  --color-class-50: #BFC5CF;        /* 학급 가운데 절반 띠 */
-
   /* 글꼴: Pretendard(assets/fonts/pretendard, SIL OFL 1.1)를 사이트에 직접 넣었다 */
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
     "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
-  --fs-display: clamp(36px, 10.5vw, 56px);   /* 공개 자가진단 첫 화면 제목 */
-  --fs-hero: 60px;
-  --fs-rn-head: clamp(30px, 8.4vw, 40px);     /* 결과 맨 위 문장 */
-  --fs-rc-title: 21px;                         /* 결과 카드 제목 문장 */
-  --fs-stat: 30px;                             /* 결과 카드 안 큰 숫자 */      /* 평균 수면 같은 가장 큰 숫자 */
+  --fs-hero: 60px;      /* 평균 수면 같은 가장 큰 숫자 */
   --fs-big: 40px;       /* 카드의 대표 숫자 */
   --fs-value: 22px;     /* 줄 오른쪽 값 */
   --fs-h1: 27px;
@@ -130,10 +110,6 @@
     --color-weekend-soft: #3C302C;
     --color-border: #3E424A;
     --color-band: #363C57;
-    --color-me: #FFD24D;
-    --color-me-soft: #3A331C;
-    --color-class-80: #2C3039;
-    --color-class-50: #4B515E;
   }
 }
 :root[data-theme="dark"] {
@@ -152,35 +128,33 @@
   --color-weekend-soft: #3C302C;
   --color-border: #3E424A;
   --color-band: #363C57;
-  --color-me: #FFD24D;
-  --color-me-soft: #3A331C;
-  --color-class-80: #2C3039;
-  --color-class-50: #4B515E;
 }
 
-/* 밤 테마: 공개 자가진단(그리고 본조사 뒤 개인 결과 페이지)이 <html data-theme="night">로 쓴다.
-   흰 바탕 없이 남색 밤 하나로. 구조는 같고 값만 바꾼다 */
-:root[data-theme="night"] {
+/* 조용한 테마: 공개 자가진단(그리고 본조사 뒤 개인 결과 페이지)이 <html data-theme="quiet">로 쓴다.
+   따뜻한 차콜 바탕, 아이보리 글자, 포인트 색은 하나(링크·강조·나). 장식 없이 좁은 단 하나. */
+:root[data-theme="quiet"] {
   color-scheme: dark;
-  --color-bg: #12152B;
-  --color-card: #1A1F3D;
-  --color-ink: #EEF0F6;
-  --color-ink-2: #9EA6C4;
-  --color-accent: #8796F4;
-  --color-accent-strong: #B6C0F8;
-  --color-accent-soft: #262D57;
-  --color-weekend: #F0924F;
-  --color-weekend-ink: #F5AC77;
-  --color-grid: #272D52;
-  --color-on-accent: #11152A;
-  --color-weekend-soft: #3A2C2E;
-  --color-border: #343B66;
-  --color-band: #363C67;
-  --color-night: #12152B;
-  --color-night-grid: #272D52;
-  --color-me: #FFD24D;
-  --color-me-soft: #34301F;
-  --color-class-80: #262C51;
-  --color-class-50: #454D7E;
+  --font-serif: "Nanum Myeongjo", "AppleMyungjo", "Batang", "Noto Serif KR", serif;
+  --color-bg: #201E1F;
+  --color-card: #201E1F;
+  --color-ink: #ECE6DC;
+  --color-ink-2: #9A9087;          /* 보조 글자: 본문보다 흐린 회갈색 */
+  --color-rule: #3A3533;           /* 가로줄, 눈금 */
+  --color-point: #D9B36C;          /* 포인트 색 하나: 링크, 강조, 나 */
+  --color-wd: #7E756C;             /* 평일 막대: 흐린 회갈색 */
+  --color-we: #ECE6DC;             /* 토·일요일 막대: 아이보리 */
+  --color-class-80: #2E2A2A;       /* 학급 80% 띠 */
+  --color-class-50: #4A4441;       /* 학급 가운데 절반 띠 */
+  --color-grid: #2E2A2A;
+  --color-border: #4A4441;
+  --color-accent: var(--color-point);
+  --color-focus: var(--color-point);
+  --color-error: #E79A7E;
+  --q-measure: 660px;
+  --q-fs: 17px;
+  --q-fs-small: 14px;
+  --q-fs-h1: 26px;
+  --q-fs-h2: 20px;
+  --q-lh: 1.8;
 }
 

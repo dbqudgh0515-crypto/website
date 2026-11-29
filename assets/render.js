@@ -1,6 +1,6 @@
 // 결과 화면 그리기. 개인 결과 페이지와 공개 자가진단이 같이 쓴다.
-// 색 약속: 파랑 = 평일, 주황 = 주말, 노랑 = 나, 회색 = 학급. 숫자는 글자색(검정)으로 크게.
-// 카드 제목은 그 카드가 말하는 내용을 문장으로 쓴다. 움직임은 motion.js가 카드마다 그 데이터를 그리는 방식으로 붙인다.
+// 좁은 단 하나에 섹션을 얇은 가로줄로 나눈다. 섹션 제목은 그 섹션이 말하는 내용을 문장으로 쓴다.
+// 색: 평일 막대는 흐린 회갈색, 토·일요일 막대는 아이보리, 나는 포인트 색 하나. 움직임은 motion.js.
 import {
   computeMetrics, compareToClass, templateText, goalOptions, cleanRecords,
   bed18ToHhmm, minToHhmm, RULES,
@@ -14,7 +14,7 @@ const WD = ["월", "화", "수", "목", "금", "토", "일"];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fin = Number.isFinite;
 const hours1 = (min) => (Math.round(min / 6) / 10).toFixed(1);
-const card = (title, body, cls = "") => `<section class="card rc${cls ? " " + cls : ""}"><h2 class="rc-title">${title}</h2>${body}</section>`;
+const card = (title, body, cls = "") => `<section class="rc${cls ? " " + cls : ""}"><h2 class="rc-title">${title}</h2>${body}</section>`;
 const num = (v, dec, text) => `<span class="countup" data-to="${v}" data-dec="${dec}">${text ?? v}</span>`;
 
 // "7시간 51분"처럼. 1시간이 안 되면 "17분", 딱 떨어지면 "8시간"
@@ -44,23 +44,18 @@ function tlRow(label, bed18, sleep, kind, extra = "") {
 function nightCard(m, rows) {
   const valid = rows.filter((r) => fin(r.bed18) && fin(r.sleep));
   const list = valid.slice(-21);                         // 너무 길면 최근 3주만
-  // 점 격자: 한 줄 = 하룻밤, 점 하나 = 30분(18:00 ~ 12:00, 36칸). 잠든 칸이 켜진다(첫 화면과 같은 그림)
-  const bars = list.map((r) => `<span class="dm-lab${r.weekend ? " we" : ""}">${WD[r.wd]}</span>` + Array.from({ length: 36 }, (_, c) => {
-    const t = c * 30 + 15, on = t >= r.bed18 && t < r.bed18 + r.sleep;
-    return `<i class="dm-d${on ? (r.weekend ? " we" : " wd") : ""}"></i>`;
-  }).join("")).join("");
-  const more = valid.length > list.length ? `<p class="rn-note">최근 ${list.length}일만 그렸어요.</p>` : "";
+  const bars = list.map((r) => tlRow(WD[r.wd], r.bed18, r.sleep, r.weekend ? "we" : "wd")).join("");
+  const more = valid.length > list.length ? `<p class="aside">최근 ${list.length}일만 그렸어요.</p>` : "";
   const h = hours1(m.sleepMean);
-  const stat = (label, value) => `<div class="rn-stat"><span class="rn-sl">${label}</span><span class="rn-sv">${value}</span></div>`;
-  return `<section class="card rn">
-    <p class="rn-kicker">${m.nValid}일 기록</p>
-    <h2 class="rn-head">하루 평균 ${num(h, 1)}시간 잤어요</h2>
-    <div class="dm" data-cols="36" role="img" aria-label="날짜별 잠든 시간. 점 하나가 30분">${bars}<div class="dm-axis" aria-hidden="true"><span>18시</span><span>0시</span><span>6시</span><span>12시</span></div></div>${more}
-    <div class="rn-stats">
-      ${stat("평균 잠든 시각", bed18ToHhmm(m.bedMean18))}
-      ${stat("평균 일어난 시각", minToHhmm(m.wakeMean))}
-      ${fin(m.bedResidSd) ? stat("취침 시각 편차", `±${num(Math.round(m.bedResidSd), 0)}분`) : ""}
-    </div>
+    return `<section class="rc rn">
+    <p class="aside">${m.nValid}일 기록</p>
+    <h2 class="rc-title">하루 평균 <em>${num(h, 1)}시간</em> 잤어요</h2>
+    <div class="tl" role="img" aria-label="날짜별 잠든 시각과 일어난 시각 막대">${bars}${axis}</div>${more}
+    <dl class="stats">
+      <div><dt>평균 잠든 시각</dt><dd>${bed18ToHhmm(m.bedMean18)}</dd></div>
+      <div><dt>평균 일어난 시각</dt><dd>${minToHhmm(m.wakeMean)}</dd></div>
+      ${fin(m.bedResidSd) ? `<div><dt>취침 시각 편차</dt><dd>±${num(Math.round(m.bedResidSd), 0)}분</dd></div>` : ""}
+    </dl>
   </section>`;
 }
 
@@ -206,11 +201,11 @@ function goalHelp(g) {
 
 // withForm이면(개인 결과 페이지) 이 페이지 안에서 목표와 실천 계획 한 줄을 제출한다(Netlify Forms "goal-submit").
 // goalUntil(예: "12월 6일")이 있으면 목표 기간을 조사 끝날까지로 적는다.
-function goalCard(text, storageKey, withForm, goalUntil) {
+function goalCard(storageKey, withForm, goalUntil) {
   const goals = goalOptions();
   let saved = null;
   try { saved = storageKey ? localStorage.getItem(storageKey) : null; } catch (e) { saved = null; }
-  const radios = goals.map((g, i) => `<label><input type="radio" name="goal" value="${g.id}" ${saved === g.id ? "checked" : ""}><span class="g-n">${i + 1}</span><span>${esc(g.text)}</span></label>`).join("");
+  const radios = goals.map((g) => `<label><input type="radio" name="goal" value="${g.id}" ${saved === g.id ? "checked" : ""}><span>${esc(g.text)}</span></label>`).join("");
   const submit = withForm
     ? `<form class="goal-form" novalidate>
       <label class="field-label" for="goal-plan">실천 계획 한 줄 <span class="req">필수</span></label>
@@ -221,7 +216,7 @@ function goalCard(text, storageKey, withForm, goalUntil) {
     </form>`
     : "";
   const title = goalUntil ? `${esc(goalUntil)}까지 해 볼 것 하나` : "이번 주에 해 볼 것 하나";
-  return card(title, `<p class="g-text">${esc(text)}</p><div class="goals">${radios}</div>${goals.map(goalHelp).join("")}${submit}`, "goal");
+  return card(title, `<div class="goals">${radios}</div>${goals.map(goalHelp).join("")}${submit}`, "goal");
 }
 
 // ---------------------------------------------------------------- 7. 세계와 비교
@@ -253,13 +248,20 @@ function worldCard(m, rows) {
   const teen = `<div class="teen"><p class="rc-sub">한국 중고등학생 평일 평균 (${t.year}년)</p>
     <div class="teen-row">${fin(myWd) ? `<div class="me"><span>나</span><b>${(myWd / 60).toFixed(1)}시간</b></div>` : ""}
     <div><span>남학생</span><b>${t.boys.toFixed(1)}시간</b></div><div><span>여학생</span><b>${t.girls.toFixed(1)}시간</b></div></div></div>`;
-  return card(`${all.length}개 자리 중 ${num(meI + 1, 0)}번째로 오래 자요`, `
-    <p class="g-text">OECD ${list.length}개 나라의 하루 평균 수면 사이에 내 평균을 넣었어요. 가장 긴 나라는 ${top.name}(${hm(top.min)}), 가장 짧은 나라는 ${last.name}(${hm(last.min)})${josa(last.name, "이에요", "예요")}. 한국은 ${hm(kr.min)}이에요.</p>
+  return card(`${all.length}개 자리 중 <em>${meI + 1}번째</em>로 오래 자요`, `
+    <p>OECD ${list.length}개 나라의 하루 평균 수면 사이에 내 평균을 넣었어요. 가장 긴 나라는 ${top.name}(${hm(top.min)}), 가장 짧은 나라는 ${last.name}(${hm(last.min)})${josa(last.name, "이에요", "예요")}. 한국은 ${hm(kr.min)}이에요.</p>
     <ol class="lb" aria-label="하루 평균 수면이 긴 순서, 나를 넣은 표">${short}</ol>
     <details class="lb-more"><summary>전체 보기</summary><ol class="lb">${all.map(li).join("")}</ol></details>
     ${teen}
     <p class="rc-foot">나라별 값은 15~64세, 평일과 주말을 합친 평균이고 조사 연도는 1998~2019년이에요(한국 ${kr.year}년).</p>
     <div class="srcs">${srcLink(WORLD_SOURCES.oecd)}${srcLink(WORLD_SOURCES.kdca)}</div>`, "world");
+}
+
+// ---------------------------------------------------------------- 8. 정리: 핵심 문장을 한 줄씩
+function closingCard(text) {
+  const lines = String(text || "").split(/(?<=\.)\s+/).map((x) => x.trim()).filter(Boolean);
+  if (!lines.length) return "";
+  return `<section class="rc closing"><h2 class="rc-title">정리</h2>${lines.map((l) => `<p class="line">${esc(l)}</p>`).join("")}</section>`;
 }
 
 // ---------------------------------------------------------------- 그리기
@@ -275,8 +277,8 @@ export function renderResults(el, { records, survey, classRef, feedbackText, sto
   const text = feedbackText || templateText(m, cls);
   const goals = goalOptions();
   const formOk = /^[0-9a-f]{8}$/.test(checkCode || "");      // 개인 결과 페이지에서만 확인 코드가 있다
-  el.innerHTML = [nightCard(m, rows), weekCard(m, rows), classCard(m, cls, classRef), selfCard(m, cls, survey),
-    trendCard(m), goalCard(text, storageKey, formOk, goalUntil), worldCard(m, rows)].join("");
+  el.innerHTML = "<hr>" + [nightCard(m, rows), weekCard(m, rows), classCard(m, cls, classRef), selfCard(m, cls, survey),
+    trendCard(m), worldCard(m, rows), goalCard(storageKey, formOk, goalUntil), closingCard(text)].filter(Boolean).join("<hr>");
   animateResults(el);
   const form = el.querySelector(".goal-form");
   const chosen = () => el.querySelector('input[name="goal"]:checked');

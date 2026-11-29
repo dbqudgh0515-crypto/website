@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-theme="night">
+<html lang="ko" data-theme="quiet">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -10,40 +10,40 @@
 <meta name="description" content="취침·기상 기록을 넣으면 브라우저 안에서만 계산해 생활리듬을 정리해 주는 페이지">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="assets/tokens.css">
-<link rel="stylesheet" href="assets/fonts/pretendard/pretendardvariable-dynamic-subset.css">
-<link rel="stylesheet" href="assets/style.css">
-<link rel="stylesheet" href="assets/results.css">
-<link rel="stylesheet" href="assets/landing.css">
+<link rel="stylesheet" href="assets/fonts/nanum-myeongjo/nanum-myeongjo.css">
+<link rel="stylesheet" href="assets/quiet.css">
 </head>
 <body>
-<header class="lp">
-  <div class="lp-inner">
-    <h1 id="lp-head">잠든 시각, 매일 같았나요?</h1>
-    <p class="lp-lede">2주 동안 잠든 시각과 일어난 시각을 넣으면 날마다 얼마나 달랐는지 정리해 줘요.</p>
-    <figure class="lp-figure">
-      <div id="lp-chart" class="dm" role="img" aria-labelledby="lp-cap"></div>
-      <figcaption id="lp-cap" class="lp-caption">예시 2주. 점 하나가 30분이고, 켜진 점이 잠든 시간이에요. 주황은 토·일요일이에요.</figcaption>
-    </figure>
-    <div class="lp-readout"><span class="label">취침 시각 편차</span><span id="lp-sd">±0분</span></div>
-    <div class="lp-toggle" role="group" aria-label="예시 보기">
+<main class="q">
+  <header class="q-head reveal">
+    <h1>잠든 시각, 매일 같았나요?</h1>
+    <p>2주 동안 잠든 시각과 일어난 시각을 넣으면 날마다 얼마나 달랐는지 정리해 줘요.</p>
+  </header>
+
+  <section class="reveal" aria-labelledby="lp-cap">
+    <svg id="lp-chart" class="bars" role="img" aria-labelledby="lp-cap"></svg>
+    <p id="lp-cap" class="aside">예시 2주. 막대 왼쪽 끝은 잠든 시각, 오른쪽 끝은 일어난 시각이에요. 밝은 막대는 토·일요일이에요.</p>
+    <p class="readout">취침 시각 편차 <b id="lp-sd">±0분</b></p>
+    <p class="toggle" role="group" aria-label="예시 보기">
       <button type="button" data-lp-mode="real" aria-pressed="true">예시 기록</button>
+      <span aria-hidden="true">/</span>
       <button type="button" data-lp-mode="even" aria-pressed="false">매일 같은 시각에 잤다면</button>
-    </div>
-    <button type="button" class="lp-start" id="lp-start">내 기록 넣기</button>
-  </div>
-</header>
-<main>
-  <section class="card" id="form">
+    </p>
+  </section>
+
+  <hr>
+
+  <section id="form" class="reveal">
     <h2>기록 넣기</h2>
-    <p class="note">날짜는 <b>일어난 날</b>, 시각은 <b>24시간제</b>로 적어요. 예: 23:40, 01:00</p>
+    <p class="aside">날짜는 <b>일어난 날</b>, 시각은 <b>24시간제</b>로 적어요. 예: 23:40, 01:00</p>
     <div class="inrow inhead"><span>일어난 날</span><span>잠든 시각</span><span>일어난 시각</span><span></span></div>
     <div id="rows"></div>
-    <div class="btns"><button type="button" id="add">+ 하루 추가</button><button type="button" id="demo">예시 기록 넣기</button><button type="button" id="clear">모두 지우기</button></div>
+    <p class="btns"><button type="button" id="add">하루 추가</button><button type="button" id="demo">예시 기록 넣기</button><button type="button" id="clear">모두 지우기</button></p>
     <details>
       <summary>한 번에 붙여넣기</summary>
-      <p class="note">한 줄에 하루씩 "날짜, 잠든 시각, 일어난 시각". 예: 2026-10-12, 23:40, 06:50</p>
+      <p class="aside">한 줄에 하루씩 "날짜, 잠든 시각, 일어난 시각". 예: 2026-10-12, 23:40, 06:50</p>
       <textarea id="paste" rows="5" placeholder="2026-10-12, 23:40, 06:50"></textarea>
-      <div class="btns"><button type="button" id="usePaste">붙여넣은 기록 쓰기</button></div>
+      <p class="btns"><button type="button" id="usePaste">붙여넣은 기록 쓰기</button></p>
     </details>
     <details>
       <summary>내 생각과 비교하기</summary>
@@ -53,7 +53,7 @@
         <input id="expDelay" type="number" min="0" max="12" step="0.5" inputmode="decimal" placeholder="예: 1.5"></div>
     </details>
     <p id="msg" class="err" role="alert"></p>
-    <button type="button" class="primary" id="go">결과 보기</button>
+    <p><button type="button" class="go" id="go">결과 보기</button></p>
   </section>
 
   <div id="out" aria-live="polite"></div>
