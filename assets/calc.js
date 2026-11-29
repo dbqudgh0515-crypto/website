@@ -237,7 +237,7 @@ export function templateText(m, cls) {
       : `평일과 주말의 수면 중간 시각 차이는 30분이 안 돼요.`);
   }
   if (cls && Number.isFinite(cls.bedSdPct)) {
-    out.push(`취침 시각 편차는 학급에서 ${cls.bedSdPct < 50 ? "작은 쪽" : "큰 쪽"}이에요.`);
+    out.push(`취침 시각 편차는 다른 참가자들보다 ${cls.bedSdPct < 50 ? "작은 쪽" : "큰 쪽"}이에요.`);
   }
   return out.join(" ");
 }

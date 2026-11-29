@@ -157,6 +157,7 @@
   --q-fs-h1: clamp(32px, 8.6vw, 44px);
   --q-fs-h2: 25px;
   --q-fs-ask: clamp(27px, 7.4vw, 36px);   /* 쉬어 가는 질문 */
+  --q-fs-hit: clamp(96px, 30vw, 170px);   /* 답 화면의 큰 숫자 */
   --q-lh: 1.85;
 }
 

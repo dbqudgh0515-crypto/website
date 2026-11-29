@@ -46,10 +46,9 @@ function nightCard(m, rows) {
   const list = valid.slice(-21);                         // 너무 길면 최근 3주만
   const bars = list.map((r) => tlRow(WD[r.wd], r.bed18, r.sleep, r.weekend ? "we" : "wd")).join("");
   const more = valid.length > list.length ? `<p class="aside">최근 ${list.length}일만 그렸어요.</p>` : "";
-  const h = hours1(m.sleepMean);
     return `<section class="rc rn">
-    <p class="aside">${m.nValid}일 기록</p>
-    <h2 class="rc-title">하루 평균 <em>${num(h, 1)}시간</em> 잤어요</h2>
+    <h2 class="rc-title">날마다 잠든 시간</h2>
+    <p class="aside">${m.nValid}일 기록. 막대 왼쪽 끝은 잠든 시각, 오른쪽 끝은 일어난 시각이에요.</p>
     <div class="tl" role="img" aria-label="날짜별 잠든 시각과 일어난 시각 막대">${bars}${axis}</div>${more}
     <dl class="stats">
       <div><dt>평균 잠든 시각</dt><dd>${bed18ToHhmm(m.bedMean18)}</dd></div>
@@ -68,8 +67,7 @@ function weekCard(m, rows) {
   if (wd.length >= RULES.minWeekday && we.length >= RULES.minWeekend) {
     const bWd = avg(wd, "bed18"), sWd = avg(wd, "sleep"), bWe = avg(we, "bed18"), sWe = avg(we, "sleep");
     const sj = m.socialJetlagSigned;
-    head = !fin(sj) || Math.abs(sj) < 30 ? "평일과 주말의 수면 시간대가 거의 같아요"
-      : `주말엔 ${hours1(Math.abs(sj))}시간 ${sj > 0 ? "늦게" : "일찍"} 자고 일어나요`;
+    head = "평일과 토·일요일";
     // 주말 막대는 평일 자리에서 출발해 주말 자리로 옮겨 간다(motion.js: data-from)
     body += `<div class="tl tl-week">
       ${tlRow("평일", bWd, sWd, "wd")}
@@ -90,9 +88,9 @@ function weekCard(m, rows) {
   return card(head, body);
 }
 
-// ---------------------------------------------------------------- 3. 학급 안에서 내 자리
-// 회색 띠: 학급 가운데 80%(10~90%), 진한 회색: 가운데 50%(25~75%), 세로줄: 가운데값, 노란 점: 나.
-// 막대 양 끝은 학급 10% 값과 90% 값보다 조금 넓게 잡는다.
+// ---------------------------------------------------------------- 3. 다른 참가자 사이에서 내 자리
+// 회색 띠: 참가자 가운데 80%(10~90%), 진한 회색: 가운데 50%(25~75%), 세로줄: 가운데값, 점: 나.
+// 막대 양 끝은 참가자 10% 값과 90% 값보다 조금 넓게 잡는다. (참가자 값은 분위수뿐, 개인 값 없음)
 function classCard(m, cls, ref) {
   if (!ref || !cls) return "";
   const q = ref.quantiles || {};
@@ -111,24 +109,21 @@ function classCard(m, cls, ref) {
     const p = (x) => (((x - min) / (max - min)) * 100).toFixed(2);
     return `<div class="cp">
       <div class="cp-top"><span class="cp-l">${label}</span><span class="cp-v">${fmt(v)}</span></div>
-      <div class="cp-bar" role="img" aria-label="${label}: 나 ${fmt(v)}, 학급 가운데값 ${fmt(qq.p50)}">
+      <div class="cp-bar" role="img" aria-label="${label}: 나 ${fmt(v)}, 참가자 가운데값 ${fmt(qq.p50)}">
         <i class="cp-80" data-x="${p(qq.p10)}" data-w="${(p(qq.p90) - p(qq.p10)).toFixed(2)}"></i>
         <i class="cp-50" data-x="${p(qq.p25)}" data-w="${(p(qq.p75) - p(qq.p25)).toFixed(2)}"></i>
         <i class="cp-mid" data-x="${p(qq.p50)}"></i>
         <i class="cp-me" data-x="${p(v)}"></i>
       </div>
-      <div class="cp-ends"><span>${lo}</span><span>학급 가운데 ${fmt(qq.p50)}</span><span>${hi}</span></div>
+      <div class="cp-ends"><span>${lo}</span><span>참가자 가운데 ${fmt(qq.p50)}</span><span>${hi}</span></div>
     </div>`;
   }).join("");
   if (!rows) return "";
   const s = cls.similar;
   const sim = s && s.count !== null && s.count >= RULES.minSimilarCount
-    ? `<p class="cp-sim"><b>${num(s.count, 0)}명</b> / ${s.n}명이 나와 비슷해요. 수면 중간 시각이 학급에서 ${["이른", "가운데", "늦은"][s.midBin]} 쪽이고 평일·주말 차이가 ${s.sjBin ? "1시간 이상" : "1시간 미만"}인 학생 수예요.</p>`
+    ? `<p class="cp-sim"><b>${num(s.count, 0)}명</b> / ${s.n}명이 나와 비슷해요. 수면 중간 시각이 참가자 중 ${["이른", "가운데", "늦은"][s.midBin]} 쪽이고 평일·주말 차이가 ${s.sjBin ? "1시간 이상" : "1시간 미만"}인 사람 수예요.</p>`
     : "";
-  const head = fin(cls.bedSdPct)
-    ? (cls.bedSdPct < 50 ? `잠드는 시각은 우리 반 ${ref.n}명 중에서 고른 편이에요` : `잠드는 시각이 우리 반 ${ref.n}명 중에서 들쭉날쭉한 편이에요`)
-    : `우리 반 ${ref.n}명과 나란히 놓아 봤어요`;
-  return card(head, `<div class="cp-legend" aria-hidden="true"><span><i class="lg-me"></i>나</span><span><i class="lg-50"></i>학급 가운데 절반</span><span><i class="lg-80"></i>학급 80%</span></div>
+  return card(`다른 참가자 ${ref.n}명과 나란히`, `<div class="cp-legend" aria-hidden="true"><span><i class="lg-me"></i>나</span><span><i class="lg-50"></i>참가자 가운데 절반</span><span><i class="lg-80"></i>참가자 80%</span></div>
     ${rows}${sim}`);
 }
 
@@ -151,11 +146,7 @@ function selfCard(m, cls, survey) {
       <div class="sv-two"><div><span class="sv-k">생각</span><b>${e.toFixed(1)}시간</b></div><div><span class="sv-k">기록</span><b>${num((m.wakeGap / 60).toFixed(1), 1)}시간</b></div></div></div>`;
   }
   if (!body) return "";
-  let head = "생각과 기록을 나란히 놓아 봤어요";
-  if (fin(e) && fin(m.wakeGap) && survey.expectedWeekendDelayH !== "" && survey.expectedWeekendDelayH !== null && survey.expectedWeekendDelayH !== undefined) {
-    const d = m.wakeGap / 60 - e;
-    if (Math.abs(d) >= 0.3) head = `주말 늦잠은 생각보다 <em>${Math.abs(d).toFixed(1)}시간</em> ${d > 0 ? "길었어요" : "짧았어요"}`;
-  }
+  const head = "생각과 기록";
   return card(head, body);
 }
 
@@ -183,12 +174,7 @@ function trendCard(m) {
     seg.d += `${seg.d ? "L" : "M"}${x(i).toFixed(1)},${y(p.avg7).toFixed(1)}`;
   });
   const lines = segs.map((s) => `<path class="trend" d="${s.d}"/>`).join("");
-  const first = pts.find((p) => fin(p.avg7)), last = [...pts].reverse().find((p) => fin(p.avg7));
-  let head = "취침 시각 추세";
-  if (first && last && first !== last) {
-    const d = last.avg7 - first.avg7;
-    head = Math.abs(d) < 10 ? "취침 시각이 일정하게 이어졌어요" : `7일 평균 취침이 ${Math.round(Math.abs(d))}분 ${d > 0 ? "늦어졌어요" : "빨라졌어요"}`;
-  }
+  const head = "날짜별 잠든 시각";
   return card(head, `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="날짜별 취침 시각과 7일 평균">${g}${lines}${dots}</svg>
     <div class="legend"><span><i class="ld"></i>평일</span><span><i class="ld we"></i>토·일요일</span><span><i class="ll"></i>7일 평균</span></div>`);
 }
@@ -256,7 +242,7 @@ function worldCard(m, rows) {
   const teen = `<div class="teen"><p class="rc-sub">한국 중고등학생 평일 평균 (${t.year}년)</p>
     <div class="teen-row">${fin(myWd) ? `<div class="me"><span>나</span><b>${(myWd / 60).toFixed(1)}시간</b></div>` : ""}
     <div><span>남학생</span><b>${t.boys.toFixed(1)}시간</b></div><div><span>여학생</span><b>${t.girls.toFixed(1)}시간</b></div></div></div>`;
-  return card(`${all.length}개 자리 중 <em>${meI + 1}번째</em>로 오래 자요`, `
+  return card("나라별 하루 평균 수면", `
     <p>OECD ${list.length}개 나라의 하루 평균 수면 사이에 내 평균을 넣었어요. 가장 긴 나라는 ${top.name}(${hm(top.min)}), 가장 짧은 나라는 ${last.name}(${hm(last.min)})${josa(last.name, "이에요", "예요")}. 한국은 ${hm(kr.min)}이에요.</p>
     <ol class="lb" aria-label="하루 평균 수면이 긴 순서, 나를 넣은 표">${short}</ol>
     <details class="lb-more"><summary>전체 보기</summary><ol class="lb">${all.map(li).join("")}</ol></details>
@@ -268,6 +254,44 @@ function worldCard(m, rows) {
 // ---------------------------------------------------------------- 쉬어 가는 질문
 // 중요한 내용 앞에서 한 번 멈춘다. 화면 대부분을 질문 한 줄만 차지하고, 스크롤하면 답(다음 섹션)이 나온다.
 const ask = (q) => `<section class="ask"><p>${q}</p></section>`;
+
+// 답 한 화면: 큰 숫자 하나와 문장 하나 (화면 전체, 밝은 바탕). 자세한 그래프는 그다음 섹션에 둔다.
+// value는 숫자(글자), dec은 소수 자리(올라가는 숫자), unit은 숫자 뒤 단위.
+const hit = (value, dec, unit, line, sub = "") => `<section class="hit">
+  <p class="hit-n"><span class="countup" data-to="${value}" data-dec="${dec}">${value}</span><small>${unit}</small></p>
+  <p class="hit-t">${line}</p>${sub ? `<p class="hit-s">${sub}</p>` : ""}</section>`;
+
+// 섹션마다 답 화면에 쓸 숫자와 문장. 계산할 수 없으면 null (그 섹션은 답 화면 없이 자세히만).
+function hits(m, cls, survey, ref, rows) {
+  const out = {};
+  if (fin(m.sleepMean)) out.night = hit(hours1(m.sleepMean), 1, "시간", "하루 평균 이만큼 잤어요.", `${m.nValid}일 기록 · 보통 ${bed18ToHhmm(m.bedMean18)}쯤 자서 ${minToHhmm(m.wakeMean)}쯤 일어났어요.`);
+  const sj = m.socialJetlagSigned;
+  if (fin(sj)) out.week = Math.abs(sj) < 30
+    ? hit(Math.round(Math.abs(sj)), 0, "분", "평일과 주말의 수면 시간대가 거의 같아요.", "수면 중간 시각 차이가 30분이 안 돼요.")
+    : hit(hours1(Math.abs(sj)), 1, "시간", `주말엔 평일보다 이만큼 ${sj > 0 ? "늦게" : "일찍"} 자고 일어나요.`, "잠든 시각과 일어난 시각의 가운데(수면 중간 시각)로 잰 차이예요.");
+  if (cls && ref && fin(cls.bedSdPct)) {
+    const more = Math.max(1, Math.min(9, Math.round((100 - cls.bedSdPct) / 10)));   // 분위수 보간이라 양 끝(0명, 10명)은 쓰지 않는다
+    out.cls = hit(more, 0, "명", `다른 참가자 10명 중 이만큼이<br>나보다 잠드는 시각이 들쭉날쭉했어요.`, `참가자 ${ref.n}명의 기록으로 계산한 대략의 자리예요.`);
+  }
+  const e = survey ? Number(survey.expectedWeekendDelayH) : NaN;
+  const hasE = survey && survey.expectedWeekendDelayH !== "" && survey.expectedWeekendDelayH !== null && survey.expectedWeekendDelayH !== undefined;
+  if (hasE && fin(e) && fin(m.wakeGap)) {
+    const d = m.wakeGap / 60 - e;
+    if (Math.abs(d) >= 0.3) out.self = hit(Math.abs(d).toFixed(1), 1, "시간", `주말 늦잠은 생각보다 이만큼 ${d > 0 ? "길었어요" : "짧았어요"}.`, `생각 ${e.toFixed(1)}시간, 기록 ${(m.wakeGap / 60).toFixed(1)}시간.`);
+  }
+  const pts = m.trend.filter((p) => fin(p.avg7));
+  if (pts.length >= 2) {
+    const d = pts[pts.length - 1].avg7 - pts[0].avg7;
+    out.trend = Math.abs(d) < 10
+      ? hit(Math.round(Math.abs(d)), 0, "분", "7일 평균 잠드는 시각이 거의 그대로였어요.")
+      : hit(Math.round(Math.abs(d)), 0, "분", `7일 평균 잠드는 시각이 이만큼 ${d > 0 ? "늦어졌어요" : "빨라졌어요"}.`);
+  }
+  if (fin(m.sleepMean)) {
+    const rank = OECD_SLEEP.filter((c) => c.min > m.sleepMean).length + 1;
+    out.world = hit(rank, 0, "번째", `OECD ${OECD_SLEEP.length}개 나라 사이에 내 평균을 넣으면,<br>오래 자는 순서로 이 자리예요.`);
+  }
+  return out;
+}
 
 // ---------------------------------------------------------------- 8. 정리: 핵심 문장을 한 줄씩
 function closingCard(text) {
@@ -290,17 +314,19 @@ export function renderResults(el, { records, survey, classRef, feedbackText, sto
   const goals = goalOptions();
   const formOk = /^[0-9a-f]{8}$/.test(checkCode || "");      // 개인 결과 페이지에서만 확인 코드가 있다
   const days = m.nValid;
+  const h = hits(m, cls, survey, classRef, rows);
+  // [질문, 답 화면, 자세히]. 질문에서 한 번 멈추고, 답 화면에서 숫자 하나를 크게 보여 준 뒤, 그래프로 넘어간다.
   const parts = [
-    [`지난 ${days}일,<br>하루에 몇 시간이나 잤을까요?`, nightCard(m, rows)],
-    ["평일과 주말,<br>잠드는 시간이 얼마나 달랐을까요?", weekCard(m, rows)],
-    ["우리 반 친구들 사이에서<br>나는 어디쯤일까요?", classCard(m, cls, classRef)],
-    ["내가 생각한 나와<br>기록 속 나는 같았을까요?", selfCard(m, cls, survey)],
-    ["잠드는 시각은<br>날이 갈수록 어떻게 움직였을까요?", trendCard(m)],
-    ["다른 나라 사람들과 비교하면<br>어떨까요?", worldCard(m, rows)],
-    ["그럼, 딱 하나만 바꿔 본다면<br>무엇이 좋을까요?", goalCard(storageKey, formOk, goalUntil)],
-    ["정리해 볼게요.", closingCard(text)],
-  ].filter(([, html]) => html);
-  el.innerHTML = parts.map(([q, html]) => `<hr>${ask(q)}${html}`).join("");
+    [`지난 ${days}일,<br>하루에 몇 시간이나 잤을까요?`, h.night, nightCard(m, rows)],
+    ["평일과 주말,<br>잠드는 시간이 얼마나 달랐을까요?", h.week, weekCard(m, rows)],
+    ["다른 참가자들 사이에서<br>나는 어디쯤일까요?", h.cls, classCard(m, cls, classRef)],
+    ["내가 생각한 나와<br>기록 속 나는 같았을까요?", h.self, selfCard(m, cls, survey)],
+    ["잠드는 시각은<br>날이 갈수록 어떻게 움직였을까요?", h.trend, trendCard(m)],
+    ["다른 나라 사람들과 비교하면<br>어떨까요?", h.world, worldCard(m, rows)],
+    ["그럼, 딱 하나만 바꿔 본다면<br>무엇이 좋을까요?", "", goalCard(storageKey, formOk, goalUntil)],
+    ["정리해 볼게요.", "", closingCard(text)],
+  ].filter(([, , html]) => html);
+  el.innerHTML = parts.map(([q, big, html]) => `<hr>${ask(q)}${big || ""}${html}`).join("") + `<div class="progress" aria-hidden="true"><i></i></div>`;
   animateResults(el);
   const form = el.querySelector(".goal-form");
   const chosen = () => el.querySelector('input[name="goal"]:checked');

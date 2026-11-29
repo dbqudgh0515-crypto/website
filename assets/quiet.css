@@ -221,7 +221,7 @@ details.lb-more { margin: 12px 0 0; }
 .form-msg.err { color: var(--color-error); }
 
 /* 정리: 한 줄씩 */
-.closing .line { font-size: 22px; line-height: 1.7; margin: 0 0 16px; }
+.closing .line { font-family: var(--font-serif); font-weight: 700; font-size: 23px; line-height: 1.7; margin: 0 0 28px; }
 @media (prefers-reduced-motion: no-preference) {
   .line.pre { opacity: 0; transform: translateY(8px); }
   .line.pre.in { opacity: 1; transform: none; transition: opacity 1000ms ease, transform 1000ms ease; }
@@ -236,3 +236,30 @@ footer { color: var(--color-ink-2); font-size: var(--q-fs-small); margin-top: 72
   hr { margin: 56px 0; }
   .stats { grid-template-columns: 1fr 1fr; }
 }
+
+/* 답 한 화면 (Spotify Wrapped·Apple Music Replay처럼 숫자 하나를 화면 가득).
+   거의 흑백인 페이지에서 이 화면만 밝은 아이보리 바탕으로 뒤집어 "발표하는 순간"을 만든다. */
+html, body { overflow-x: clip; }
+.hit {
+  min-height: 100svh; margin: 0 calc(50% - 50vw); padding: 12vh max(22px, calc(50vw - 340px));
+  background: var(--color-we); color: var(--color-bg);
+  display: flex; flex-direction: column; justify-content: center;
+}
+.hit-n {
+  font-family: var(--font-sans); font-weight: 800; font-size: var(--q-fs-hit); line-height: 0.95;
+  letter-spacing: -0.045em; margin: 0 0 32px; font-variant-numeric: tabular-nums;
+}
+.hit-n small { font-size: 0.34em; font-weight: 700; letter-spacing: -0.02em; margin-left: 0.12em; }
+.hit-t { font-family: var(--font-serif); font-weight: 700; font-size: var(--q-fs-ask); line-height: 1.5; letter-spacing: -0.015em; margin: 0; max-width: 18em; }
+.hit-s { font-size: var(--q-fs-small); color: #5D554F; margin: 28px 0 0; max-width: 30em; }
+@media (prefers-reduced-motion: no-preference) {
+  .hit.pre .hit-t, .hit.pre .hit-s { opacity: 0; transform: translateY(12px); }
+  .hit.pre.in .hit-t { opacity: 1; transform: none; transition: opacity 1000ms ease 900ms, transform 1000ms ease 900ms; }
+  .hit.pre.in .hit-s { opacity: 1; transform: none; transition: opacity 1000ms ease 1500ms, transform 1000ms ease 1500ms; }
+}
+/* 답 화면 뒤의 자세히: 위 여백을 넉넉히 */
+.hit + .rc { padding-top: 14vh; }
+
+/* 결과를 읽은 정도: 맨 위 가는 선 (motion.js가 길이를 넣음) */
+.progress { position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 10; pointer-events: none; }
+.progress i { display: block; height: 100%; background: var(--color-point); transform-origin: left center; transform: scaleX(0); }

@@ -82,4 +82,15 @@ export function animateResults(root) {
   root.querySelectorAll(".countup").forEach((el) => { el.dataset.final = el.textContent; el.textContent = (0).toFixed(Number(el.dataset.dec || 0)); });
   root.querySelectorAll(".line").forEach((l) => l.classList.add("pre"));
   reveal(secs, play);
+  // 맨 위 진행 선: 결과 영역을 얼마나 내려왔는지
+  const bar = root.querySelector(".progress i");
+  if (bar) {
+    const upd = () => {
+      const r = root.getBoundingClientRect(), total = r.height - innerHeight;
+      const k = total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 0;
+      bar.style.transform = `scaleX(${k})`;
+      bar.parentElement.style.opacity = r.top < innerHeight * 0.5 && r.bottom > 0 ? "1" : "0";
+    };
+    addEventListener("scroll", upd, { passive: true }); upd();
+  }
 }

@@ -1,6 +1,6 @@
-// make_class_ref.py가 만든 학급 기준값. 개인 값 없음.
+// make_class_ref.py가 만든 참가자 기준값(화면에는 "다른 참가자"로 나옴). 개인 값 없음.
 export default {
- "label": "가상 학급 예시",
+ "label": "가상 참가자 예시",
  "n": 24,
  "minValid": 7,
  "quantiles": {
