@@ -30,7 +30,7 @@
 .lp-readout .label { color: var(--color-night-ink-2); font-size: var(--fs-note); }
 #lp-sd { font-size: var(--fs-big); font-weight: var(--fw-heavy); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; line-height: var(--lh-tight); }
 
-.lp-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-pill); background: var(--color-night-grid); margin-bottom: var(--space-3); }
+.lp-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-pill); background: var(--color-night-grid); margin-bottom: var(--space-6); }
 .lp-toggle button {
   font: inherit; font-size: var(--fs-control); font-weight: var(--fw-semibold);
   border: 0; border-radius: var(--radius-pill); padding: var(--space-2) var(--space-3);
@@ -38,7 +38,6 @@
 }
 .lp-toggle button[aria-pressed="true"] { background: var(--color-night-ink); color: var(--color-night); }
 .lp-caption { color: var(--color-night-ink-2); font-size: var(--fs-small); line-height: var(--lh-note); margin: var(--space-2) 0 var(--space-6); }
-#lp-note { margin-top: 0; min-height: calc(3 * var(--lh-note) * var(--fs-small)); }
 
 .lp-start {
   display: block; width: 100%; font: inherit; font-size: var(--fs-button); font-weight: var(--fw-bold);

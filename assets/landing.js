@@ -1,6 +1,6 @@
 // 공개 자가진단 첫 화면: 예시 2주의 밤을 가로 막대로 그리고, anime.js로 한 번 펼친다.
 // - 막대 하나 = 하룻밤. 왼쪽 끝이 잠든 시각, 오른쪽 끝이 일어난 시각(가로축 18:00 ~ 다음 날 12:00).
-// - "매일 같은 시각이라면"을 누르면 막대가 평일·주말 평균 자리로 모이고, 취침 편차 숫자가 0으로 줄어든다.
+// - "매일 같은 시각에 잤다면"을 누르면 막대가 평일·주말 평균 자리로 모이고, 취침 편차 숫자가 0으로 줄어든다.
 // - 숫자는 calc.js와 같은 계산(평일·주말 평균을 뺀 표준편차)이라 결과 화면의 "취침 시각 편차"와 같다.
 // - 움직임 줄이기 설정이면 움직이지 않고 끝 상태를 바로 보여 준다.
 // 색은 landing.css의 클래스로만 정한다(여기에 색 값을 적지 않는다).
@@ -88,7 +88,7 @@ function main() {
   const bars = build(svg, rows);
   const realSd = residSd(rows, "bed18");
 
-  // "매일 같은 시각이라면": 평일은 평일 평균, 주말은 주말 평균 자리 (편차 계산에서 빼는 평균과 같다)
+  // "매일 같은 시각에 잤다면": 평일은 평일 평균, 주말은 주말 평균 자리 (편차 계산에서 빼는 평균과 같다)
   const avg = {};
   for (const we of [false, true]) {
     const g = rows.filter((r) => r.weekend === we);
@@ -122,17 +122,12 @@ function main() {
   // 토글: 누르면 상태가 바뀐 것을 막대와 숫자로 보여 준다
   const btns = [...document.querySelectorAll("[data-lp-mode]")];
   let mode = "real";
-  const NOTE_REAL = (document.getElementById("lp-note") || {}).textContent;
   for (const b of btns) {
     b.addEventListener("click", () => {
       const next = b.dataset.lpMode;
       if (next === mode) return;
       mode = next;
       btns.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.lpMode === mode)));
-      const note = document.getElementById("lp-note");
-      if (note) note.textContent = mode === "even"
-        ? "평일은 평일끼리, 주말은 주말끼리 같은 시각에 잤다면 편차는 0이에요. 주말에 늦게 자고 늦게 일어나는 차이는 결과 화면의 사회적 시차에서 따로 보여 줘요."
-        : NOTE_REAL;
       const to = mode === "even" ? even : real;
       const toSd = mode === "even" ? 0 : realSd;
       if (reduced()) {
