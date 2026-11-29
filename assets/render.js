@@ -23,11 +23,6 @@ function hm(min) {
   if (!h) return `${mi}분`;
   return mi ? `${h}시간 ${mi}분` : `${h}시간`;
 }
-// 앞 낱말에 받침이 있으면 a, 없으면 b (예: 영국이에요, 캐나다예요)
-function josa(word, a, b) {
-  const c = String(word).trim().slice(-1).charCodeAt(0);
-  return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b;
-}
 
 // ---------------------------------------------------------------- 시간 막대 (18:00 ~ 다음 날 12:00)
 // 막대 하나 = 하룻밤. 왼쪽 끝 잠든 시각, 오른쪽 끝 일어난 시각. 위치는 % 로 넣고 motion.js가 자라게 한다.
@@ -45,10 +40,10 @@ function nightCard(m, rows) {
   const valid = rows.filter((r) => fin(r.bed18) && fin(r.sleep));
   const list = valid.slice(-21);                         // 너무 길면 최근 3주만
   const bars = list.map((r) => tlRow(WD[r.wd], r.bed18, r.sleep, r.weekend ? "we" : "wd")).join("");
-  const more = valid.length > list.length ? `<p class="aside">최근 ${list.length}일만 그렸어요.</p>` : "";
+  const more = valid.length > list.length ? `<p class="aside">최근 ${list.length}일</p>` : "";
     return `<section class="rc rn">
     <h2 class="rc-title">날마다 잠든 시간</h2>
-    <p class="aside">${m.nValid}일 기록. 막대 왼쪽 끝은 잠든 시각, 오른쪽 끝은 일어난 시각이에요.</p>
+    <p class="aside">${m.nValid}일 · 막대는 잠든 시각부터 일어난 시각까지</p>
     <div class="tl" role="img" aria-label="날짜별 잠든 시각과 일어난 시각 막대">${bars}${axis}</div>${more}
     <dl class="stats">
       <div><dt>평균 잠든 시각</dt><dd>${bed18ToHhmm(m.bedMean18)}</dd></div>
@@ -121,7 +116,7 @@ function classCard(m, cls, ref) {
   if (!rows) return "";
   const s = cls.similar;
   const sim = s && s.count !== null && s.count >= RULES.minSimilarCount
-    ? `<p class="cp-sim"><b>${num(s.count, 0)}명</b> / ${s.n}명이 나와 비슷해요. 수면 중간 시각이 참가자 중 ${["이른", "가운데", "늦은"][s.midBin]} 쪽이고 평일·주말 차이가 ${s.sjBin ? "1시간 이상" : "1시간 미만"}인 사람 수예요.</p>`
+    ? `<p class="cp-sim">나와 리듬이 비슷한 참가자 <b>${num(s.count, 0)}명</b> / ${s.n}명</p>`
     : "";
   return card(`다른 참가자 ${ref.n}명과 나란히`, `<div class="cp-legend" aria-hidden="true"><span><i class="lg-me"></i>나</span><span><i class="lg-50"></i>참가자 가운데 절반</span><span><i class="lg-80"></i>참가자 80%</span></div>
     ${rows}${sim}`);
@@ -224,7 +219,7 @@ function worldCard(m, rows) {
   const all = list.map((c) => ({ ...c })).concat({ name: "나", min: mine, me: true }).sort((a, b) => b.min - a.min);
   const meI = all.findIndex((r) => r.me), krI = all.findIndex((r) => r.name === "한국");
   const kr = list.find((c) => c.name === "한국");
-  const top = list[0], last = list[list.length - 1];
+  const top = list[0];
   const lo = 360, hi = Math.max(top.min, mine);
   const w = (v) => Math.min(100, Math.max(3, ((v - lo) / (hi - lo)) * 100)).toFixed(1);
   const li = (r, i) => `<li class="lb-row${r.me ? " me" : ""}${r.name === "한국" ? " kr" : ""}"><span class="lb-rank">${i + 1}</span>`
@@ -243,11 +238,10 @@ function worldCard(m, rows) {
     <div class="teen-row">${fin(myWd) ? `<div class="me"><span>나</span><b>${(myWd / 60).toFixed(1)}시간</b></div>` : ""}
     <div><span>남학생</span><b>${t.boys.toFixed(1)}시간</b></div><div><span>여학생</span><b>${t.girls.toFixed(1)}시간</b></div></div></div>`;
   return card("나라별 하루 평균 수면", `
-    <p>OECD ${list.length}개 나라의 하루 평균 수면 사이에 내 평균을 넣었어요. 가장 긴 나라는 ${top.name}(${hm(top.min)}), 가장 짧은 나라는 ${last.name}(${hm(last.min)})${josa(last.name, "이에요", "예요")}. 한국은 ${hm(kr.min)}이에요.</p>
     <ol class="lb" aria-label="하루 평균 수면이 긴 순서, 나를 넣은 표">${short}</ol>
     <details class="lb-more"><summary>전체 보기</summary><ol class="lb">${all.map(li).join("")}</ol></details>
     ${teen}
-    <p class="rc-foot">나라별 값은 15~64세, 평일과 주말을 합친 평균이고 조사 연도는 1998~2019년이에요(한국 ${kr.year}년).</p>
+    <p class="rc-foot">나라별: 15~64세, 1998~2019년 조사(한국 ${kr.year}년)</p>
     <div class="srcs">${srcLink(WORLD_SOURCES.oecd)}${srcLink(WORLD_SOURCES.kdca)}</div>`, "world");
 }
 
@@ -264,20 +258,20 @@ const hit = (value, dec, unit, line, sub = "") => `<section class="hit">
 // 섹션마다 답 화면에 쓸 숫자와 문장. 계산할 수 없으면 null (그 섹션은 답 화면 없이 자세히만).
 function hits(m, cls, survey, ref, rows) {
   const out = {};
-  if (fin(m.sleepMean)) out.night = hit(hours1(m.sleepMean), 1, "시간", "하루 평균 이만큼 잤어요.", `${m.nValid}일 기록 · 보통 ${bed18ToHhmm(m.bedMean18)}쯤 자서 ${minToHhmm(m.wakeMean)}쯤 일어났어요.`);
+  if (fin(m.sleepMean)) out.night = hit(hours1(m.sleepMean), 1, "시간", "하루 평균 이만큼 잤어요.", `보통 ${bed18ToHhmm(m.bedMean18)}에 자고 ${minToHhmm(m.wakeMean)}에 일어났어요.`);
   const sj = m.socialJetlagSigned;
   if (fin(sj)) out.week = Math.abs(sj) < 30
-    ? hit(Math.round(Math.abs(sj)), 0, "분", "평일과 주말의 수면 시간대가 거의 같아요.", "수면 중간 시각 차이가 30분이 안 돼요.")
-    : hit(hours1(Math.abs(sj)), 1, "시간", `주말엔 평일보다 이만큼 ${sj > 0 ? "늦게" : "일찍"} 자고 일어나요.`, "잠든 시각과 일어난 시각의 가운데(수면 중간 시각)로 잰 차이예요.");
+    ? hit(Math.round(Math.abs(sj)), 0, "분", "평일과 주말의 수면 시간대가 거의 같아요.")
+    : hit(hours1(Math.abs(sj)), 1, "시간", `주말엔 평일보다 이만큼 ${sj > 0 ? "늦게" : "일찍"} 자고 일어나요.`);
   if (cls && ref && fin(cls.bedSdPct)) {
     const more = Math.max(1, Math.min(9, Math.round((100 - cls.bedSdPct) / 10)));   // 분위수 보간이라 양 끝(0명, 10명)은 쓰지 않는다
-    out.cls = hit(more, 0, "명", `다른 참가자 10명 중 이만큼이<br>나보다 잠드는 시각이 들쭉날쭉했어요.`, `참가자 ${ref.n}명의 기록으로 계산한 대략의 자리예요.`);
+    out.cls = hit(more, 0, "명", `다른 참가자 10명 중 이만큼이<br>나보다 잠드는 시각이 들쭉날쭉했어요.`);
   }
   const e = survey ? Number(survey.expectedWeekendDelayH) : NaN;
   const hasE = survey && survey.expectedWeekendDelayH !== "" && survey.expectedWeekendDelayH !== null && survey.expectedWeekendDelayH !== undefined;
   if (hasE && fin(e) && fin(m.wakeGap)) {
     const d = m.wakeGap / 60 - e;
-    if (Math.abs(d) >= 0.3) out.self = hit(Math.abs(d).toFixed(1), 1, "시간", `주말 늦잠은 생각보다 이만큼 ${d > 0 ? "길었어요" : "짧았어요"}.`, `생각 ${e.toFixed(1)}시간, 기록 ${(m.wakeGap / 60).toFixed(1)}시간.`);
+    if (Math.abs(d) >= 0.3) out.self = hit(Math.abs(d).toFixed(1), 1, "시간", `주말 늦잠은 생각보다 이만큼 ${d > 0 ? "길었어요" : "짧았어요"}.`, `생각 ${e.toFixed(1)}시간 → 기록 ${(m.wakeGap / 60).toFixed(1)}시간`);
   }
   const pts = m.trend.filter((p) => fin(p.avg7));
   if (pts.length >= 2) {
@@ -288,7 +282,7 @@ function hits(m, cls, survey, ref, rows) {
   }
   if (fin(m.sleepMean)) {
     const rank = OECD_SLEEP.filter((c) => c.min > m.sleepMean).length + 1;
-    out.world = hit(rank, 0, "번째", `OECD ${OECD_SLEEP.length}개 나라 사이에 내 평균을 넣으면,<br>오래 자는 순서로 이 자리예요.`);
+    out.world = hit(rank, 0, "번째", `OECD ${OECD_SLEEP.length}개 나라와 함께 놓고<br>오래 자는 순서로 세면 이 자리예요.`);
   }
   return out;
 }
@@ -305,7 +299,7 @@ export function renderResults(el, { records, survey, classRef, feedbackText, sto
   const m = computeMetrics(records);
   if (m.nValid < 3) {
     el.innerHTML = card("기록이 더 필요해요", `<p>쓸 수 있는 기록이 ${m.nValid}일이에요. 3일 이상 넣어 주세요.</p>
-      <p class="rc-foot">잠든 시각이 18:00~06:00 밖이거나 수면이 3시간 미만·14시간 초과인 날은 빠져요.</p>`);
+      <p class="rc-foot">18:00~06:00 밖에 잠들었거나 3시간 미만·14시간 넘게 잔 날은 빠져요.</p>`);
     return m;
   }
   const rows = cleanRecords(records);

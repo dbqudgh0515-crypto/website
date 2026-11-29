@@ -151,12 +151,12 @@
   --color-focus: var(--color-point);
   --color-error: #EFA58A;
   --q-measure: 680px;
-  --q-fs: 18px;                    /* 본문 (고딕) */
-  --q-fs-small: 16px;              /* 보조 글자, 그래프 글자. 이보다 작게 쓰지 않는다 */
-  --q-fs-num: 26px;                /* 섹션 안 숫자 */
+  --q-fs: 19px;                    /* 본문 (고딕) */
+  --q-fs-small: 17px;              /* 보조 글자, 그래프 글자. 이보다 작게 쓰지 않는다 */
+  --q-fs-num: 28px;                /* 섹션 안 숫자 */
   --q-fs-h1: clamp(32px, 8.6vw, 44px);
-  --q-fs-h2: 25px;
-  --q-fs-ask: clamp(27px, 7.4vw, 36px);   /* 쉬어 가는 질문 */
+  --q-fs-h2: 27px;
+  --q-fs-ask: clamp(29px, 7.9vw, 38px);   /* 쉬어 가는 질문 */
   --q-fs-hit: clamp(96px, 30vw, 170px);   /* 답 화면의 큰 숫자 */
   --q-lh: 1.85;
 }

@@ -225,19 +225,19 @@ export function templateText(m, cls) {
   const out = [];
   const h1 = (x) => (Math.round(x / 6) / 10).toFixed(1);
   if (Number.isFinite(m.sleepMean)) {
-    out.push(`기록한 ${m.nValid}일 동안 평균 수면은 ${h1(m.sleepMean)}시간이었고, 보통 ${bed18ToHhmm(m.bedMean18)}쯤 자서 ${minToHhmm(m.wakeMean)}쯤 일어났어요.`);
+    out.push(`${m.nValid}일 동안 하루 평균 ${h1(m.sleepMean)}시간 잤어요.`);
   }
   if (Number.isFinite(m.bedResidSd)) {
-    out.push(`평일·주말 차이를 빼면 잠든 시각은 날마다 평균 ${Math.round(m.bedResidSd)}분씩 달랐어요.`);
+    out.push(`잠든 시각은 날마다 평균 ${Math.round(m.bedResidSd)}분씩 달랐어요.`);
   }
   const t = travelFor(m.socialJetlag);
   if (t) {
     out.push(t.city
-      ? `주말에는 평일보다 수면 중간 시각이 ${t.hours.toFixed(1)}시간 ${m.socialJetlagSigned >= 0 ? "늦어요" : "빨라요"}.`
-      : `평일과 주말의 수면 중간 시각 차이는 30분이 안 돼요.`);
+      ? `주말엔 ${t.hours.toFixed(1)}시간 ${m.socialJetlagSigned >= 0 ? "늦게" : "일찍"} 자고 일어났어요.`
+      : `평일과 주말이 거의 같았어요.`);
   }
   if (cls && Number.isFinite(cls.bedSdPct)) {
-    out.push(`취침 시각 편차는 다른 참가자들보다 ${cls.bedSdPct < 50 ? "작은 쪽" : "큰 쪽"}이에요.`);
+    out.push(`다른 참가자들보다 ${cls.bedSdPct < 50 ? "고르게" : "들쭉날쭉하게"} 잤어요.`);
   }
   return out.join(" ");
 }

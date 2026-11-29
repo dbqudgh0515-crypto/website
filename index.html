@@ -18,36 +18,20 @@
 <main class="q">
   <header class="q-head reveal">
     <h1>잠든 시각, 매일 같았나요?</h1>
-    <p>2주 동안 잠든 시각과 일어난 시각을 넣으면 날마다 얼마나 달랐는지 정리해 줘요.</p>
+    <p>2주 기록을 넣으면 내 잠을 정리해 줘요.</p>
   </header>
-
-  <section class="ask reveal"><p>예를 들어,<br>이 학생의 2주를 볼까요?</p></section>
-
-  <section class="reveal" aria-labelledby="lp-cap">
-    <div id="lp-chart" class="tl" role="img" aria-labelledby="lp-cap"></div>
-    <p id="lp-cap" class="aside">예시 2주. 막대 왼쪽 끝은 잠든 시각, 오른쪽 끝은 일어난 시각이에요. 밝은 막대는 토·일요일이에요.</p>
-    <p class="readout"><span>취침 시각 편차</span><b id="lp-sd">±0분</b></p>
-    <p class="ask-inline">그럼 이 학생이 매일 같은 시각에 잤다면,<br>숫자는 어떻게 바뀔까요?</p>
-    <p class="toggle" role="group" aria-label="예시 보기">
-      <button type="button" data-lp-mode="real" aria-pressed="true">예시 기록</button>
-      <span aria-hidden="true">/</span>
-      <button type="button" data-lp-mode="even" aria-pressed="false">매일 같은 시각에 잤다면</button>
-    </p>
-  </section>
-
-  <hr>
 
   <section class="ask reveal"><p>이제 내 기록을<br>넣어 볼까요?</p></section>
 
   <section id="form" class="reveal">
     <h2>기록 넣기</h2>
-    <p class="aside">날짜는 <b>일어난 날</b>, 시각은 <b>24시간제</b>로 적어요. 예: 23:40, 01:00</p>
+    <p class="aside">날짜는 <b>일어난 날</b>, 시각은 <b>24시간제</b> (예: 23:40)</p>
     <div class="inrow inhead"><span>일어난 날</span><span>잠든 시각</span><span>일어난 시각</span><span></span></div>
     <div id="rows"></div>
     <p class="btns"><button type="button" id="add">하루 추가</button><button type="button" id="demo">예시 기록 넣기</button><button type="button" id="clear">모두 지우기</button></p>
     <details>
       <summary>한 번에 붙여넣기</summary>
-      <p class="aside">한 줄에 하루씩 "날짜, 잠든 시각, 일어난 시각". 예: 2026-10-12, 23:40, 06:50</p>
+      <p class="aside">한 줄에 하루씩: 날짜, 잠든 시각, 일어난 시각</p>
       <textarea id="paste" rows="5" placeholder="2026-10-12, 23:40, 06:50"></textarea>
       <p class="btns"><button type="button" id="usePaste">붙여넣은 기록 쓰기</button></p>
     </details>

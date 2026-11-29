@@ -39,7 +39,6 @@ hr { border: 0; border-top: 1px solid var(--color-rule); margin: 18vh 0 0; }
   font-family: var(--font-serif); font-weight: 700; font-size: var(--q-fs-ask); line-height: 1.55;
   letter-spacing: -0.015em; margin: 0; color: var(--color-ink);
 }
-.ask-inline { font-family: var(--font-serif); font-weight: 700; font-size: 23px; line-height: 1.6; margin: 18vh 0 28px; }
 
 /* 섹션 하나 = 답. 질문 다음에 오고, 섹션 안 덩어리끼리도 넉넉하게 띄운다 */
 .rc { padding: 0 0 4vh; }
@@ -52,11 +51,6 @@ hr { border: 0; border-top: 1px solid var(--color-rule); margin: 18vh 0 0; }
 .q-head h1 { font-size: var(--q-fs-h1); line-height: 1.4; }
 .q-head p { color: var(--color-ink-2); }
 
-.readout { display: flex; flex-direction: column; gap: 4px; margin: 64px 0 0; }
-.readout span { color: var(--color-ink-2); font-size: var(--q-fs-small); }
-.readout b { font-size: 44px; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.toggle { color: var(--color-ink-2); }
-.toggle span { margin: 0 6px; }
 
 /* 버튼: 밑줄 친 글자. 바탕·모서리 없음 */
 button {
@@ -70,8 +64,8 @@ button:disabled { color: var(--color-ink-2); border-bottom-color: var(--color-ru
 .btns { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 20px 0 24px; }
 
 /* 입력: 밑줄 한 줄 */
-.inrow { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 24px; gap: 10px; align-items: end; margin-bottom: 6px; }
-.inhead { font-size: var(--q-fs-small); color: var(--color-ink-2); margin: 28px 0 0; }
+.inrow { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr) 24px; gap: 10px; align-items: end; margin-bottom: 6px; }
+.inhead { white-space: nowrap; font-size: var(--q-fs-small); color: var(--color-ink-2); margin: 28px 0 0; }
 .inrow input, textarea, select, .field input, .goal-form input[type=text] {
   width: 100%; min-width: 0; font: inherit; font-size: 18px; color: var(--color-ink);
   background: transparent; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; padding: 8px 2px;
@@ -112,7 +106,7 @@ details summary { cursor: pointer; color: var(--color-ink-2); font-size: var(--q
 .wk-nums { margin: 24px 0 0; }
 .wk-nums > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-rule); }
 .wk-nums > div:first-child { border-top: 1px solid var(--color-rule); }
-.wk-k { display: flex; gap: 10px; align-items: baseline; }
+.wk-k { display: flex; flex-direction: column; gap: 0; white-space: nowrap; }
 .wk-l { font-weight: 700; }
 .wk-l.wd { color: var(--color-ink-2); }
 .wk-s { font-size: var(--q-fs-small); color: var(--color-ink-2); }
