@@ -138,7 +138,7 @@
   --color-bg: #2E2B29;             /* 따뜻한 차콜. 너무 어둡지 않게 */
   --color-card: #2E2B29;
   --color-ink: #F0EAE0;            /* 아이보리 */
-  --color-ink-2: #B5ABA0;          /* 보조 글자: 본문보다 흐린 회갈색 */
+  --color-ink-2: #C7BDB2;          /* 보조 글자: 본문보다 흐린 회갈색(대비 7:1 이상) */
   --color-rule: #4A4440;           /* 가로줄, 눈금 */
   --color-point: #E4C07C;          /* 포인트 색 하나: 링크, 강조, 나 */
   --color-wd: #978D82;             /* 평일 막대: 흐린 회갈색 */
@@ -151,11 +151,12 @@
   --color-focus: var(--color-point);
   --color-error: #EFA58A;
   --q-measure: 680px;
-  --q-fs: 19px;                    /* 본문 */
+  --q-fs: 18px;                    /* 본문 (고딕) */
   --q-fs-small: 16px;              /* 보조 글자, 그래프 글자. 이보다 작게 쓰지 않는다 */
   --q-fs-num: 26px;                /* 섹션 안 숫자 */
-  --q-fs-h1: 31px;
-  --q-fs-h2: 24px;
-  --q-lh: 1.8;
+  --q-fs-h1: clamp(32px, 8.6vw, 44px);
+  --q-fs-h2: 25px;
+  --q-fs-ask: clamp(27px, 7.4vw, 36px);   /* 쉬어 가는 질문 */
+  --q-lh: 1.85;
 }
 

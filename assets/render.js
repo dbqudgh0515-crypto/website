@@ -125,7 +125,10 @@ function classCard(m, cls, ref) {
   const sim = s && s.count !== null && s.count >= RULES.minSimilarCount
     ? `<p class="cp-sim"><b>${num(s.count, 0)}명</b> / ${s.n}명이 나와 비슷해요. 수면 중간 시각이 학급에서 ${["이른", "가운데", "늦은"][s.midBin]} 쪽이고 평일·주말 차이가 ${s.sjBin ? "1시간 이상" : "1시간 미만"}인 학생 수예요.</p>`
     : "";
-  return card(`우리 학급 ${ref.n}명 사이에서 내 자리`, `<div class="cp-legend" aria-hidden="true"><span><i class="lg-me"></i>나</span><span><i class="lg-50"></i>학급 가운데 절반</span><span><i class="lg-80"></i>학급 80%</span></div>
+  const head = fin(cls.bedSdPct)
+    ? (cls.bedSdPct < 50 ? `잠드는 시각은 우리 반 ${ref.n}명 중에서 고른 편이에요` : `잠드는 시각이 우리 반 ${ref.n}명 중에서 들쭉날쭉한 편이에요`)
+    : `우리 반 ${ref.n}명과 나란히 놓아 봤어요`;
+  return card(head, `<div class="cp-legend" aria-hidden="true"><span><i class="lg-me"></i>나</span><span><i class="lg-50"></i>학급 가운데 절반</span><span><i class="lg-80"></i>학급 80%</span></div>
     ${rows}${sim}`);
 }
 
@@ -148,7 +151,12 @@ function selfCard(m, cls, survey) {
       <div class="sv-two"><div><span class="sv-k">생각</span><b>${e.toFixed(1)}시간</b></div><div><span class="sv-k">기록</span><b>${num((m.wakeGap / 60).toFixed(1), 1)}시간</b></div></div></div>`;
   }
   if (!body) return "";
-  return card("내 생각과 기록", body);
+  let head = "생각과 기록을 나란히 놓아 봤어요";
+  if (fin(e) && fin(m.wakeGap) && survey.expectedWeekendDelayH !== "" && survey.expectedWeekendDelayH !== null && survey.expectedWeekendDelayH !== undefined) {
+    const d = m.wakeGap / 60 - e;
+    if (Math.abs(d) >= 0.3) head = `주말 늦잠은 생각보다 <em>${Math.abs(d).toFixed(1)}시간</em> ${d > 0 ? "길었어요" : "짧았어요"}`;
+  }
+  return card(head, body);
 }
 
 // ---------------------------------------------------------------- 5. 취침 시각 추세
@@ -257,11 +265,15 @@ function worldCard(m, rows) {
     <div class="srcs">${srcLink(WORLD_SOURCES.oecd)}${srcLink(WORLD_SOURCES.kdca)}</div>`, "world");
 }
 
+// ---------------------------------------------------------------- 쉬어 가는 질문
+// 중요한 내용 앞에서 한 번 멈춘다. 화면 대부분을 질문 한 줄만 차지하고, 스크롤하면 답(다음 섹션)이 나온다.
+const ask = (q) => `<section class="ask"><p>${q}</p></section>`;
+
 // ---------------------------------------------------------------- 8. 정리: 핵심 문장을 한 줄씩
 function closingCard(text) {
   const lines = String(text || "").split(/(?<=\.)\s+/).map((x) => x.trim()).filter(Boolean);
   if (!lines.length) return "";
-  return `<section class="rc closing"><h2 class="rc-title">정리</h2>${lines.map((l) => `<p class="line">${esc(l)}</p>`).join("")}</section>`;
+  return `<section class="rc closing"><h2 class="visually-hidden">정리</h2>${lines.map((l) => `<p class="line">${esc(l)}</p>`).join("")}</section>`;
 }
 
 // ---------------------------------------------------------------- 그리기
@@ -277,8 +289,18 @@ export function renderResults(el, { records, survey, classRef, feedbackText, sto
   const text = feedbackText || templateText(m, cls);
   const goals = goalOptions();
   const formOk = /^[0-9a-f]{8}$/.test(checkCode || "");      // 개인 결과 페이지에서만 확인 코드가 있다
-  el.innerHTML = "<hr>" + [nightCard(m, rows), weekCard(m, rows), classCard(m, cls, classRef), selfCard(m, cls, survey),
-    trendCard(m), worldCard(m, rows), goalCard(storageKey, formOk, goalUntil), closingCard(text)].filter(Boolean).join("<hr>");
+  const days = m.nValid;
+  const parts = [
+    [`지난 ${days}일,<br>하루에 몇 시간이나 잤을까요?`, nightCard(m, rows)],
+    ["평일과 주말,<br>잠드는 시간이 얼마나 달랐을까요?", weekCard(m, rows)],
+    ["우리 반 친구들 사이에서<br>나는 어디쯤일까요?", classCard(m, cls, classRef)],
+    ["내가 생각한 나와<br>기록 속 나는 같았을까요?", selfCard(m, cls, survey)],
+    ["잠드는 시각은<br>날이 갈수록 어떻게 움직였을까요?", trendCard(m)],
+    ["다른 나라 사람들과 비교하면<br>어떨까요?", worldCard(m, rows)],
+    ["그럼, 딱 하나만 바꿔 본다면<br>무엇이 좋을까요?", goalCard(storageKey, formOk, goalUntil)],
+    ["정리해 볼게요.", closingCard(text)],
+  ].filter(([, html]) => html);
+  el.innerHTML = parts.map(([q, html]) => `<hr>${ask(q)}${html}`).join("");
   animateResults(el);
   const form = el.querySelector(".goal-form");
   const chosen = () => el.querySelector('input[name="goal"]:checked');

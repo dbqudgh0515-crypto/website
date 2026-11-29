@@ -1,39 +1,60 @@
 /* 조용한 테마 (공개 자가진단, 본조사 뒤 개인 결과 페이지). 값은 tokens.css의 [data-theme="quiet"]만 쓴다.
-   원칙: 가운데 좁은 단 하나, 넉넉한 여백, 섹션은 얇은 가로줄로만 나눈다.
+   원칙: 가운데 좁은 단 하나, 아주 넉넉한 여백, 섹션은 얇은 가로줄로만 나눈다.
+   중요한 내용 앞에는 질문 한 줄(.ask)이 화면 대부분을 차지해 한 번 쉬어 간다.
+   본문은 고딕(Pretendard: 어두운 바탕에서 가장 잘 읽힘), 제목·질문·정리 문장만 명조.
    카드·그라디언트·그림자·아이콘·둥근 버튼 없음. 강조는 굵게와 기울임, 포인트 색은 링크·강조·나에만. */
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--color-bg); color: var(--color-ink);
-  font-family: var(--font-serif); font-weight: 500; font-size: var(--q-fs); line-height: var(--q-lh);
+  font-family: var(--font-sans); font-weight: 400; font-size: var(--q-fs); line-height: var(--q-lh); letter-spacing: -0.005em;
   word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased;
 }
-main { max-width: var(--q-measure); margin: 0 auto; padding: 88px 20px 120px; }
-h1, h2 { font-weight: 700; letter-spacing: -0.01em; line-height: 1.45; margin: 0 0 24px; }
+main { max-width: var(--q-measure); margin: 0 auto; padding: 16vh 22px 30vh; }
+h1, h2 { font-family: var(--font-serif); font-weight: 700; letter-spacing: -0.01em; line-height: 1.45; margin: 0 0 40px; }
 h1 { font-size: var(--q-fs-h1); }
 h2 { font-size: var(--q-fs-h2); }
-p { margin: 0 0 22px; }
+p { margin: 0 0 32px; }
 b, strong { font-weight: 700; }
 em { font-style: italic; color: var(--color-point); }
 a { color: var(--color-point); text-underline-offset: 3px; text-decoration-thickness: 1px; }
-hr { border: 0; border-top: 1px solid var(--color-rule); margin: 72px 0; }
-.aside, .sub { color: var(--color-ink-2); font-size: var(--q-fs-small); line-height: 1.75; }
+hr { border: 0; border-top: 1px solid var(--color-rule); margin: 18vh 0 0; }
+.aside, .sub { color: var(--color-ink-2); font-size: var(--q-fs-small); line-height: 1.8; }
 :focus-visible { outline: 1px solid var(--color-point); outline-offset: 3px; }
 .countup { font-variant-numeric: tabular-nums; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* 서서히 나타나기 (motion.js가 .pre를 붙이고, 화면에 들어오면 .in) */
 @media (prefers-reduced-motion: no-preference) {
-  .pre { opacity: 0; transform: translateY(10px); }
-  .pre.in { opacity: 1; transform: none; transition: opacity 900ms ease, transform 900ms ease; }
+  .pre { opacity: 0; transform: translateY(16px); }
+  .pre.in { opacity: 1; transform: none; transition: opacity 1100ms ease, transform 1100ms ease; }
+  .ask.pre { transform: translateY(24px); }
+  .ask.pre.in { transition: opacity 1600ms ease, transform 1600ms ease; }
 }
 
+/* 쉬어 가는 질문: 화면 대부분을 질문 한 줄만 차지한다 */
+.ask { min-height: 78vh; display: flex; align-items: center; margin: 0; }
+.ask p {
+  font-family: var(--font-serif); font-weight: 700; font-size: var(--q-fs-ask); line-height: 1.55;
+  letter-spacing: -0.015em; margin: 0; color: var(--color-ink);
+}
+.ask-inline { font-family: var(--font-serif); font-weight: 700; font-size: 23px; line-height: 1.6; margin: 18vh 0 28px; }
+
+/* 섹션 하나 = 답. 질문 다음에 오고, 섹션 안 덩어리끼리도 넉넉하게 띄운다 */
+.rc { padding: 0 0 4vh; }
+.rc > * + * { margin-top: 56px; }
+.rc > .rc-title + * { margin-top: 0; }
+.rc-title { font-size: var(--q-fs-h2); line-height: 1.5; }
+
 /* 첫 화면 */
-.q-head { margin-bottom: 48px; }
+.q-head { min-height: 62vh; display: flex; flex-direction: column; justify-content: center; }
+.q-head h1 { font-size: var(--q-fs-h1); line-height: 1.4; }
 .q-head p { color: var(--color-ink-2); }
 
-.readout { margin: 28px 0 8px; }
-.readout b { font-size: 32px; font-variant-numeric: tabular-nums; }
+.readout { display: flex; flex-direction: column; gap: 4px; margin: 64px 0 0; }
+.readout span { color: var(--color-ink-2); font-size: var(--q-fs-small); }
+.readout b { font-size: 44px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .toggle { color: var(--color-ink-2); }
 .toggle span { margin: 0 6px; }
 
@@ -69,7 +90,6 @@ details summary { cursor: pointer; color: var(--color-ink-2); font-size: var(--q
 .err:empty { display: none; }
 
 /* 결과 섹션 */
-.rc-title { font-size: var(--q-fs-h2); }
 .rc-sub { font-weight: 700; margin: 40px 0 12px; }
 .rc-empty, .rc-foot { color: var(--color-ink-2); font-size: var(--q-fs-small); }
 .rc-foot { margin-top: 24px; }

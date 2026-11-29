@@ -10,6 +10,7 @@
 <meta name="description" content="취침·기상 기록을 넣으면 브라우저 안에서만 계산해 생활리듬을 정리해 주는 페이지">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/fonts/pretendard/pretendardvariable-dynamic-subset.css">
 <link rel="stylesheet" href="assets/fonts/noto-serif-kr/noto-serif-kr.css">
 <link rel="stylesheet" href="assets/quiet.css">
 </head>
@@ -20,10 +21,13 @@
     <p>2주 동안 잠든 시각과 일어난 시각을 넣으면 날마다 얼마나 달랐는지 정리해 줘요.</p>
   </header>
 
+  <section class="ask reveal"><p>예를 들어,<br>이 학생의 2주를 볼까요?</p></section>
+
   <section class="reveal" aria-labelledby="lp-cap">
     <div id="lp-chart" class="tl" role="img" aria-labelledby="lp-cap"></div>
     <p id="lp-cap" class="aside">예시 2주. 막대 왼쪽 끝은 잠든 시각, 오른쪽 끝은 일어난 시각이에요. 밝은 막대는 토·일요일이에요.</p>
-    <p class="readout">취침 시각 편차 <b id="lp-sd">±0분</b></p>
+    <p class="readout"><span>취침 시각 편차</span><b id="lp-sd">±0분</b></p>
+    <p class="ask-inline">그럼 이 학생이 매일 같은 시각에 잤다면,<br>숫자는 어떻게 바뀔까요?</p>
     <p class="toggle" role="group" aria-label="예시 보기">
       <button type="button" data-lp-mode="real" aria-pressed="true">예시 기록</button>
       <span aria-hidden="true">/</span>
@@ -32,6 +36,8 @@
   </section>
 
   <hr>
+
+  <section class="ask reveal"><p>이제 내 기록을<br>넣어 볼까요?</p></section>
 
   <section id="form" class="reveal">
     <h2>기록 넣기</h2>
