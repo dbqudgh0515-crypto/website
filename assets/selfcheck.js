@@ -1,6 +1,7 @@
 // 공개 자가진단: 입력 -> calc.js 계산 -> 화면. 네트워크 요청은 없다 (index.html의 CSP가 막는다).
 import { renderResults } from "./render.js";
 import classRef from "./class_ref.js";
+import demo from "../examples/forecast_21d.js";
 
 const $ = (id) => document.getElementById(id);
 const rowsEl = $("rows");
@@ -58,10 +59,7 @@ $("usePaste").addEventListener("click", () => {
 });
 $("demo").addEventListener("click", () => {
   rowsEl.innerHTML = "";
-  const beds = ["23:40", "00:10", "23:55", "00:30", "23:50", "01:20", "01:40", "23:30", "00:05", "23:45", "00:20", "00:00", "01:10", "01:30"];
-  const wakes = ["06:50", "06:55", "06:45", "07:00", "06:50", "09:10", "09:40", "06:40", "06:55", "06:50", "07:05", "06:45", "08:50", "09:20"];
-  let d = "2026-09-14";
-  for (let i = 0; i < 14; i++) { addRow(d, beds[i], wakes[i]); d = nextDate(d); }
+  for (const r of demo) addRow(r.date, r.bed, r.wake);       // 21일 가상 예측 기록(examples/forecast_21d.js)
 });
 $("go").addEventListener("click", () => {
   const recs = readRows();

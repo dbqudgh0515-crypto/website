@@ -284,3 +284,25 @@ details.more[open] > summary { color: var(--color-ink); }
 .q-list { list-style: none; margin: 40px 0 0; padding: 0; }
 .q-list li { padding: 14px 0; border-top: 1px solid var(--color-rule); font-family: var(--font-serif); font-weight: 700; font-size: 21px; }
 .q-list li:last-child { border-bottom: 1px solid var(--color-rule); }
+
+/* 기록 그래프 안 "결과 받은 날" 표시: 그날 막대 아래 가는 금색 선 */
+.tl-mark { display: grid; grid-template-columns: 2em 1fr; gap: 10px; align-items: center; margin: 2px 0; }
+.tl-mark span { grid-column: 2; border-top: 1px solid var(--color-point); color: var(--color-point); font-size: var(--q-fs-small); padding-top: 4px; }
+
+/* 결과를 받기 전과 뒤 */
+.ch { padding: 20px 0; border-bottom: 1px solid var(--color-rule); }
+.ch:last-child { border-bottom: 0; }
+.ch-l { font-weight: 700; margin: 0 0 10px; }
+.ch-row { display: grid; grid-template-columns: 4.2em 1fr auto; gap: 12px; align-items: center; margin-top: 8px; }
+.ch-k { font-size: var(--q-fs-small); color: var(--color-ink-2); white-space: nowrap; }
+.ch-track { position: relative; height: 12px; }
+.ch-bar { position: absolute; top: 0; bottom: 0; left: 0; }
+.ch-bar.before { background: var(--color-wd); }
+.ch-bar.after { background: var(--color-point); }
+.ch-v { font-size: var(--q-fs-num); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 3.6em; text-align: right; }
+
+/* 생각과 기록이 가까우면 글자가 겹치지 않게: 생각은 막대 아래, 기록은 위 */
+.sv-bar { height: 64px; margin-bottom: 8px; }
+.sv-bar::before { bottom: 30px; }
+.sv-think, .sv-real { bottom: 27px; }
+.sv-think span { bottom: auto; top: 16px; }

@@ -2,7 +2,7 @@
 // 좁은 단 하나에 섹션을 얇은 가로줄로 나눈다. 섹션 제목은 그 섹션이 말하는 내용을 문장으로 쓴다.
 // 색: 평일 막대는 흐린 회갈색, 토·일요일 막대는 아이보리, 나는 포인트 색 하나. 움직임은 motion.js.
 import {
-  computeMetrics, compareToClass, templateText, goalOptions, cleanRecords,
+  computeMetrics, compareToClass, templateText, goalOptions, cleanRecords, residSd,
   bed18ToHhmm, minToHhmm, RULES,
 } from "./calc.js";
 import { animateResults } from "./motion.js";
@@ -37,10 +37,11 @@ function tlRow(label, bed18, sleep, kind, extra = "") {
 }
 
 // ---------------------------------------------------------------- 1. 밤 카드: 내 기록 전체
-function nightCard(m, rows) {
+function nightCard(m, rows, feedbackDate) {
   const valid = rows.filter((r) => fin(r.bed18) && fin(r.sleep));
   const list = valid.slice(-21);                         // 너무 길면 최근 3주만
-  const bars = list.map((r) => tlRow(WD[r.wd], r.bed18, r.sleep, r.weekend ? "we" : "wd")).join("");
+  const bars = list.map((r) => tlRow(WD[r.wd], r.bed18, r.sleep, r.weekend ? "we" : "wd")
+    + (feedbackDate && r.date === feedbackDate ? `<div class="tl-mark"><span>${Number(feedbackDate.slice(5, 7))}/${Number(feedbackDate.slice(8))} 결과 받음</span></div>` : "")).join("");
   const more = valid.length > list.length ? `<p class="aside">최근 ${list.length}일</p>` : "";
     return `<section class="rc rn">
     <h2 class="rc-title">날마다 잠든 시간</h2>
@@ -176,6 +177,40 @@ function trendCard(m) {
     <div class="legend"><span><i class="ld"></i>평일</span><span><i class="ld we"></i>토·일요일</span><span><i class="ll"></i>7일 평균</span></div>`);
 }
 
+// ---------------------------------------------------------------- 5-1. 결과를 받은 뒤 (결과 받은 날을 알 때만)
+// 받은 날(k일차) 기록까지가 받기 전, 다음 날부터가 받은 뒤(사전등록 3장: 후 구간은 k+1일차부터).
+// 각 구간 5일 이상일 때만 보여 준다(사전등록 6장 최소 기록 수).
+function changeOf(rows, feedbackDate) {
+  if (!feedbackDate) return null;
+  const pre = rows.filter((r) => r.date <= feedbackDate && fin(r.bed18)), post = rows.filter((r) => r.date > feedbackDate && fin(r.bed18));
+  if (pre.length < 5 || post.length < 5) return null;
+  const sj = (rs) => {
+    const wd = rs.filter((r) => !r.weekend && fin(r.sleep)), we = rs.filter((r) => r.weekend && fin(r.sleep));
+    if (!wd.length || !we.length) return NaN;
+    const mid = (a) => a.reduce((s, r) => s + r.bed18 + r.sleep / 2, 0) / a.length;
+    return Math.abs(mid(we) - mid(wd));
+  };
+  const avg = (rs, k) => { const v = rs.filter((r) => fin(r[k])).map((r) => r[k]); return v.reduce((s, x) => s + x, 0) / v.length; };
+  return { pre: { n: pre.length, sd: residSd(pre, "bed18"), sleep: avg(pre, "sleep"), sj: sj(pre) },
+    post: { n: post.length, sd: residSd(post, "bed18"), sleep: avg(post, "sleep"), sj: sj(post) } };
+}
+function changeCard(c) {
+  if (!c) return "";
+  const row = (label, a, b, fmt, max) => {
+    if (!fin(a) || !fin(b)) return "";
+    const w = (v) => Math.max(2, Math.min(100, (v / max) * 100)).toFixed(1);
+    return `<div class="ch">
+      <p class="ch-l">${label}</p>
+      <div class="ch-row"><span class="ch-k">받기 전</span><span class="ch-track"><i class="ch-bar before" data-x="0" data-w="${w(a)}"></i></span><span class="ch-v">${fmt(a)}</span></div>
+      <div class="ch-row"><span class="ch-k">받은 뒤</span><span class="ch-track"><i class="ch-bar after" data-x="0" data-w="${w(b)}"></i></span><span class="ch-v">${fmt(b)}</span></div>
+    </div>`;
+  };
+  return card("결과를 받기 전과 뒤", `<p class="aside">받기 전 ${c.pre.n}일 · 받은 뒤 ${c.post.n}일</p>
+    ${row("잠드는 시각 편차", c.pre.sd, c.post.sd, (v) => `±${Math.round(v)}분`, Math.max(c.pre.sd, c.post.sd) * 1.15)}
+    ${row("평일·주말 차이", c.pre.sj, c.post.sj, (v) => `${hours1(v)}시간`, Math.max(c.pre.sj, c.post.sj) * 1.15)}
+    ${row("하루 평균 수면", c.pre.sleep, c.post.sleep, (v) => `${hours1(v)}시간`, 600)}`);
+}
+
 // ---------------------------------------------------------------- 6. 목표
 function goalHelp(g) {
   const tips = TIPS[g.id] || [];
@@ -251,7 +286,7 @@ const hit = (q, value, dec, unit, line, sub = "") => `<section class="hit">
 
 // 섹션마다 한 화면에 쓸 질문·숫자·문장. 계산할 수 없으면 없음(그 섹션은 질문 화면 + 자세히).
 // 숫자의 뜻은 건강 기준이 아니라 다른 참가자와의 비교로 붙인다(진단하지 않는다).
-function hits(m, cls, survey, ref, rows) {
+function hits(m, cls, survey, ref, rows, change) {
   const out = {};
   const q = ref && ref.quantiles ? ref.quantiles : {};
   if (fin(m.sleepMean)) {
@@ -287,6 +322,12 @@ function hits(m, cls, survey, ref, rows) {
       ? hit(qq, Math.round(Math.abs(d)), 0, "분", "처음 일주일과 마지막 일주일이 거의 같았어요.")
       : hit(qq, Math.round(Math.abs(d)), 0, "분", `처음 일주일보다 마지막 일주일에 ${d > 0 ? "늦게" : "일찍"} 잠들었어요.`, "7일 평균으로 본 차이");
   }
+  if (change && fin(change.pre.sd) && fin(change.post.sd)) {
+    const d = change.post.sd - change.pre.sd;
+    out.change = hit("결과를 받은 뒤, 달라졌을까요?", Math.round(Math.abs(d)), 0, "분",
+      Math.abs(d) < 5 ? "잠드는 시각 편차가 거의 그대로였어요." : `잠드는 시각 편차가 ${d < 0 ? "줄었어요" : "늘었어요"}.`,
+      `받기 전 ±${Math.round(change.pre.sd)}분 → 받은 뒤 ±${Math.round(change.post.sd)}분`);
+  }
   if (fin(m.sleepMean)) {
     const rank = OECD_SLEEP.filter((c) => c.min > m.sleepMean).length + 1;
     const kr = OECD_SLEEP.findIndex((c) => c.name === "한국") + 1;
@@ -304,7 +345,8 @@ function closingCard(text) {
 }
 
 // ---------------------------------------------------------------- 그리기
-export function renderResults(el, { records, survey, classRef, feedbackText, storageKey, checkCode, goalUntil }) {
+// feedbackDate("YYYY-MM-DD", 결과를 받은 날)를 주면 기록 그래프에 그날을 표시하고 "결과를 받기 전과 뒤" 섹션을 더한다.
+export function renderResults(el, { records, survey, classRef, feedbackText, storageKey, checkCode, goalUntil, feedbackDate }) {
   const m = computeMetrics(records);
   if (m.nValid < 3) {
     el.innerHTML = card("기록이 더 필요해요", `<p>쓸 수 있는 기록이 ${m.nValid}일이에요. 3일 이상 넣어 주세요.</p>
@@ -317,14 +359,16 @@ export function renderResults(el, { records, survey, classRef, feedbackText, sto
   const goals = goalOptions();
   const formOk = /^[0-9a-f]{8}$/.test(checkCode || "");      // 개인 결과 페이지에서만 확인 코드가 있다
   const days = m.nValid;
-  const h = hits(m, cls, survey, classRef, rows);
+  const change = changeOf(rows, feedbackDate);
+  const h = hits(m, cls, survey, classRef, rows, change);
   // [질문, 한 화면(질문+숫자), 자세히]. 숫자 화면이 있으면 질문은 그 안에 들어가고, 없으면 질문 화면을 따로 둔다.
   const parts = [
-    [`지난 ${days}일,<br>하루에 몇 시간이나 잤을까요?`, h.night, nightCard(m, rows)],
+    [`지난 ${days}일,<br>하루에 몇 시간이나 잤을까요?`, h.night, nightCard(m, rows, feedbackDate)],
     ["평일과 주말,<br>잠드는 시간이 얼마나 달랐을까요?", h.week, weekCard(m, rows)],
     ["다른 참가자들 사이에서<br>나는 어디쯤일까요?", h.cls, classCard(m, cls, classRef)],
     ["내가 생각한 나와<br>기록 속 나는 같았을까요?", h.self, selfCard(m, cls, survey)],
     ["잠드는 시각은<br>날이 갈수록 어떻게 움직였을까요?", h.trend, trendCard(m)],
+    ["결과를 받은 뒤,<br>달라졌을까요?", h.change, changeCard(change)],
     ["다른 나라 사람들과 비교하면<br>어떨까요?", h.world, worldCard(m, rows)],
     ["그럼, 딱 하나만 바꿔 본다면<br>무엇이 좋을까요?", "", goalCard(storageKey, formOk, goalUntil)],
     ["정리해 볼게요.", "", closingCard(text)],

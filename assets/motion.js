@@ -59,6 +59,8 @@ function play(sec) {
   if (dots.length) animate(dots, { opacity: [0, 1], duration: 500, delay: stagger(35, { start: 200 }), ease: EASE });
   const lines = sec.querySelectorAll("svg.chart .trend");
   if (lines.length) { lines.forEach((l) => { l.style.opacity = "1"; }); animate(svg.createDrawable(lines), { draw: ["0 0", "0 1"], duration: 1600, delay: 500, ease: "inOutQuad" }); }
+  const ch = sec.querySelectorAll(".ch-bar");
+  if (ch.length) animate(ch, { width: (e) => ["0%", `${e.dataset.w}%`], duration: 1200, delay: stagger(220, { start: 300 }), ease: EASE });
   const lb = sec.querySelectorAll(".lb-bar i");
   if (lb.length) animate(lb, { width: (e) => ["0%", `${e.dataset.w}%`], duration: 900, delay: stagger(50, { start: 200 }), ease: EASE });
   sec.querySelectorAll(".countup").forEach((el) => countUp(el, el.closest(".hit") ? 750 : 250));
@@ -75,7 +77,7 @@ export function animateResults(root) {
     return;
   }
   // 그리기 전 상태
-  root.querySelectorAll(".tl-bar, .lb-bar i").forEach((e) => { e.style.width = "0%"; });
+  root.querySelectorAll(".tl-bar, .lb-bar i, .ch-bar").forEach((e) => { e.style.width = "0%"; });
   utils.set(root.querySelectorAll(".cp-80, .cp-50"), { scaleX: 0 });
   utils.set(root.querySelectorAll(".cp-me, .sv-think, .sv-real, svg.chart .dot"), { opacity: 0 });
   root.querySelectorAll("svg.chart .trend").forEach((p) => { p.style.opacity = "0"; });
