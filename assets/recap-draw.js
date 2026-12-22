@@ -156,16 +156,36 @@ function clock(c, s, { time, dev, y, size, one, up, lift = 0, base }) {
   });
 }
 
+// 첫 화면의 시각: 쌍점까지 한 줄로. 세로 화면에서는 좁은 글자를 위로 늘여 크게 쓴다. 쌍점은 글자 높이의 가운데에 둔다
+const COLON = (() => { const y = GLYPH[":"].p[0].filter((_, i) => i % 2); return CAP / 2 - (Math.min(...y) + Math.max(...y)) / 2; })();
+function timeline(W, H, pad, room) {
+  const wd = wideScreen(W, H) ? 112 : 66, w = wide("00:00", wd) - glyph("0", wd).l * 2;
+  const size = Math.min((W - pad * 2) / w, room / CAP), tall = wideScreen(W, H) ? 1 : clamp(room / (size * CAP), 1, 1.75);
+  return { size, wd, tall, cap: size * CAP * tall };
+}
+function nightfall(c, s, { time, dev, y, z, lift }) {
+  const k = Math.min(1.12 * unit(s), (z.cap * .4) / peak(dev)), curve = nights(dev, Math.max(39, s.W / 14));
+  c.beginPath(); c.moveTo(-STEP, s.h);
+  edge(c, s.W, (x) => y + lift + curve(x + s.flow + s.W * .5) * k + sway(s, x, 0) * 1.4);
+  c.lineTo(s.W + STEP, s.h); c.closePath(); c.fillStyle = C.night; c.fill();
+  const [h, m] = time.split(":"), adv = (t) => (wide(t, z.wd) + TRACK) * z.size;
+  flip(c, (color) => {
+    c.save(); c.translate(s.pad - glyph("0", z.wd).l * z.size, y + z.cap / 2); c.scale(1, z.tall);
+    c.fillStyle = color; c.beginPath();
+    trace(c, h, 0, 0, z.size, z.wd); trace(c, ":", adv(h), -COLON * z.size, z.size, z.wd); trace(c, m, adv(h + ":"), 0, z.size, z.wd);
+    c.fill(); c.restore();
+  });
+}
+
 export function dusk(f) {
   const dev = f.rows.map((r) => r.bed18 - f.m.bedMean18), box = { top: 0, bottom: 0 };
   return { height: (W, H) => H, anchor: (h) => h / 2, label: `보통 ${bed18ToHhmm(f.m.bedMean18)}에 잠들었어요`,
     measure(el) { const sec = el.parentElement, h1 = sec.querySelector("h1"), cue = sec.querySelector(".rc-cue"); box.top = h1.offsetTop + h1.offsetHeight; box.bottom = cue.offsetTop; },
     draw(c, s) {
       const a = s.still ? 1 : 1 - (1 - clamp(s.born / 1.5)) ** 4, room = box.bottom - box.top - 44 * unit(s);
-      const { one, size } = clockSize(s.W, s.H, s.pad, wideScreen(s.W, s.H) ? room * .62 : room), tall = one ? size * CAP : size * (CAP * 2 + .085);
-      const y = box.top + 26 * unit(s) + tall / 2 + (room - tall) * .62;
+      const z = timeline(s.W, s.H, s.pad, room * (wideScreen(s.W, s.H) ? .62 : .86)), y = box.top + 26 * unit(s) + z.cap / 2 + (room - z.cap) * .5;
       // 열릴 때: 밤이 아래에서 차오르고, 시계가 세 시간 전부터 돌아 제자리에 선다
-      clock(c, s, { time: bed18ToHhmm(f.m.bedMean18 - 180 * (1 - a)), dev, y, size, one, up: false, base: s.h, lift: (1 - a) * s.H * .4 + drift(s, 90) });
+      nightfall(c, s, { time: bed18ToHhmm(f.m.bedMean18 - 180 * (1 - a)), dev, y, z, lift: (1 - a) * s.H * .4 + drift(s, 90) });
     } };
 }
 
