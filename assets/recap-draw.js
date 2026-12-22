@@ -134,40 +134,20 @@ function residuals(rows) {
 }
 
 // ---------------------------------------------------------------- 1·6. 저녁과 아침: 아주 큰 시각이 경계에 걸친다
-// 세로 화면은 시와 분을 두 줄로, 가로 화면은 한 줄로
 const wideScreen = (W, H) => W > H;
-function clockSize(W, H, pad, room) {
-  if (wideScreen(W, H)) { const w = wide("00:00", 112) - .06; return { one: true, size: Math.min((W - pad * 2) / w, room / CAP) }; }
-  const g = glyph("0", 112), w = wide("00", 112) - g.l - (g.w - g.r);
-  return { one: false, size: Math.min((W - pad * 2) / w, room / (CAP * 2 + .085)) };
-}
-function clock(c, s, { time, dev, y, size, one, up, lift = 0, base }) {
-  const cap = size * CAP, k = Math.min(1.12 * unit(s), (cap * .92) / peak(dev)), curve = nights(dev, Math.max(39, s.W / 14));
-  c.beginPath(); c.moveTo(-STEP, up ? 0 : base);
-  edge(c, s.W, (x) => y + lift + curve(x + s.flow + s.W * .5) * k + sway(s, x, 0) * 1.4);
-  c.lineTo(s.W + STEP, up ? 0 : base); c.closePath();
-  c.fillStyle = C.night; c.fill();
-  const [h, m] = time.split(":"), gap = size * .085, x0 = (t) => s.pad - glyph(t[0], 112).l * size;
-  flip(c, (color) => {
-    c.fillStyle = color; c.beginPath();
-    if (one) trace(c, time, x0(h), y + cap / 2, size, 112);
-    else { trace(c, h, x0(h), y - gap / 2, size, 112); trace(c, m, x0(m), y + gap / 2 + cap, size, 112); }
-    c.fill();
-  });
-}
-
-// 첫 화면의 시각: 쌍점까지 한 줄로. 세로 화면에서는 좁은 글자를 위로 늘여 크게 쓴다. 쌍점은 글자 높이의 가운데에 둔다
+// 쌍점까지 한 줄로 써서 시각으로 읽히게 한다. 세로 화면에서는 좁은 글자를 위로 늘여 크게 쓴다. 쌍점은 글자 높이의 가운데에 둔다
 const COLON = (() => { const y = GLYPH[":"].p[0].filter((_, i) => i % 2); return CAP / 2 - (Math.min(...y) + Math.max(...y)) / 2; })();
 function timeline(W, H, pad, room) {
   const wd = wideScreen(W, H) ? 112 : 66, w = wide("00:00", wd) - glyph("0", wd).l * 2;
   const size = Math.min((W - pad * 2) / w, room / CAP), tall = wideScreen(W, H) ? 1 : clamp(room / (size * CAP), 1, 1.75);
   return { size, wd, tall, cap: size * CAP * tall };
 }
-function nightfall(c, s, { time, dev, y, z, lift }) {
+function clock(c, s, { time, dev, y, z, lift, up = false }) {
+  const base = up ? 0 : s.h;                                                  // 밤이 경계 위에 있는지(아침) 아래에 있는지(저녁)
   const k = Math.min(1.12 * unit(s), (z.cap * .4) / peak(dev)), curve = nights(dev, Math.max(39, s.W / 14));
-  c.beginPath(); c.moveTo(-STEP, s.h);
+  c.beginPath(); c.moveTo(-STEP, base);
   edge(c, s.W, (x) => y + lift + curve(x + s.flow + s.W * .5) * k + sway(s, x, 0) * 1.4);
-  c.lineTo(s.W + STEP, s.h); c.closePath(); c.fillStyle = C.night; c.fill();
+  c.lineTo(s.W + STEP, base); c.closePath(); c.fillStyle = C.night; c.fill();
   const [h, m] = time.split(":"), adv = (t) => (wide(t, z.wd) + TRACK) * z.size;
   flip(c, (color) => {
     c.save(); c.translate(s.pad - glyph("0", z.wd).l * z.size, y + z.cap / 2); c.scale(1, z.tall);
@@ -185,18 +165,18 @@ export function dusk(f) {
       const a = s.still ? 1 : 1 - (1 - clamp(s.born / 1.5)) ** 4, room = box.bottom - box.top - 44 * unit(s);
       const z = timeline(s.W, s.H, s.pad, room * (wideScreen(s.W, s.H) ? .62 : .86)), y = box.top + 26 * unit(s) + z.cap / 2 + (room - z.cap) * .5;
       // 열릴 때: 밤이 아래에서 차오르고, 시계가 세 시간 전부터 돌아 제자리에 선다
-      nightfall(c, s, { time: bed18ToHhmm(f.m.bedMean18 - 180 * (1 - a)), dev, y, z, lift: (1 - a) * s.H * .4 + drift(s, 90) });
+      clock(c, s, { time: bed18ToHhmm(f.m.bedMean18 - 180 * (1 - a)), dev, y, z, lift: (1 - a) * s.H * .4 + drift(s, 90) });
     } };
 }
 
 export function dawn(f) {
   const dev = f.rows.map((r) => r.wake - f.m.wakeMean);
-  const room = (W, H) => H * (wideScreen(W, H) ? .34 : .56);
-  return { height: (W, H, pad) => { const { one, size } = clockSize(W, H, pad, room(W, H)); return size * (one ? CAP : CAP * 2 + .085) + H * .24; }, anchor: (h) => h * .5,
+  const size = (W, H, pad) => timeline(W, H, pad, H * (wideScreen(W, H) ? .34 : .4));
+  return { height: (W, H, pad) => size(W, H, pad).cap + H * .3, anchor: (h) => h * .5,
     label: `보통 ${minToHhmm(f.m.wakeMean)}에 일어났어요`,
     draw(c, s) {
-      const a = go(s, .05, .5), { one, size } = clockSize(s.W, s.H, s.pad, room(s.W, s.H));
-      clock(c, s, { time: minToHhmm(f.m.wakeMean - 120 * (1 - a)), dev, y: s.h * .5, size, one, up: true, lift: drift(s, 90) });
+      const a = go(s, .05, .5);
+      clock(c, s, { time: minToHhmm(f.m.wakeMean - 120 * (1 - a)), dev, y: s.h * .5, z: size(s.W, s.H, s.pad), up: true, lift: drift(s, 90) });
     } };
 }
 
