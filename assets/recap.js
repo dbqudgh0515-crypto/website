@@ -1,13 +1,12 @@
-// 결과 화면 "하룻밤". 개인 결과 페이지와 미리보기가 쓴다. 계산은 calc.js, 여기서는 그리기만 한다.
+// 결과 화면. 개인 결과 페이지, 공개 자가진단, 미리보기가 쓴다. 계산은 calc.js, 그림은 recap-draw.js, 여기는 이야기 순서와 스크롤.
 //
-// 구조: 고정 무대(.rc-stage) 하나 + 스크롤 길이(.rc-track). 스크롤이 한 걸음씩 넘어가며
-//   질문(막대가 가는 선으로 잦아듦) -> 답(값이 올라오고 막대가 그 값을 보여 주는 모양으로 바뀜)
-// 을 되풀이한다. 막대는 처음부터 끝까지 같은 요소라, 무엇이 무엇으로 바뀌었는지 눈으로 따라갈 수 있다.
-// 띠(.rc-band)는 언제나 그 장의 값 크기다. 위치·길이는 CSSOM으로 넣는다(CSP가 style 속성을 막음).
-import { computeMetrics, compareToClass, cleanRecords, residSd, goalOptions, bed18ToHhmm, minToHhmm, RULES } from "./calc.js";
+// 화면을 붙잡지 않는다. 글과 그림은 모두 제자리에 놓여 브라우저 스크롤 그대로 흐르고, 그림만 제 위치에 맞춰 모양이 바뀐다.
+// 바탕색은 하룻밤이다: 저녁(주황) -> 밤(파랑) -> 깊은 밤(남색) -> 밤 -> 아침(노랑).
+import { computeMetrics, cleanRecords, residSd, goalOptions, bed18ToHhmm, minToHhmm, RULES } from "./calc.js";
 import { PLAN_EXAMPLES, TIPS, SOURCES } from "./goals.js";
 import { OECD_SLEEP, KR_TEEN_WEEKDAY, WORLD_SOURCES } from "./world.js";
 import { submitNetlifyForm } from "./netlify-form.js";
+import * as draw from "./recap-draw.js";
 
 const WD = ["월", "화", "수", "목", "금", "토", "일"];
 const fin = Number.isFinite;
@@ -16,28 +15,25 @@ const h1 = (min) => (Math.round(min / 6) / 10).toFixed(1);
 const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN);
 const hm = (min) => { const t = Math.round(min), h = Math.floor(t / 60), m = t % 60; return h ? (m ? `${h}시간 ${m}분` : `${h}시간`) : `${m}분`; };
 const md = (iso) => `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8))}일`;
-const DAY = 86400000;
+const clamp = (x) => Math.min(1, Math.max(0, x));
 let stop = null;
 
 // ---------------------------------------------------------------- 이야기에 쓸 값
 function facts(records, survey, ref, feedbackDate) {
   const m = computeMetrics(records);
   const all = cleanRecords(records).filter((r) => fin(r.bed18) && fin(r.sleep));
-  const rows = all.slice(-21);
-  const wd = rows.filter((r) => !r.weekend), we = rows.filter((r) => r.weekend);
-  const f = { m, rows, all, ref, q: (ref && ref.quantiles) || {}, cls: compareToClass(m, ref) };
-  f.hasWeek = wd.length >= RULES.minWeekday && we.length >= RULES.minWeekend && fin(m.socialJetlagSigned);
-  f.wdSleep = wd.length >= RULES.minWeekday ? mean(all.filter((r) => !r.weekend).map((r) => r.sleep)) : NaN;
+  const rows = all.slice(-21);                                                // 그림에는 마지막 21밤까지
+  const f = { m, rows, q: (ref && ref.quantiles) || {} };
+  const wd = all.filter((r) => !r.weekend);
+  f.wdSleep = wd.length >= RULES.minWeekday ? mean(wd.map((r) => r.sleep)) : NaN;
+  f.sj = Math.round(m.midWeekend18) - Math.round(m.midWeekday18);               // 화면에 나온 두 시각을 빼면 그대로 나오는 값
   const e = survey && survey.expectedWeekendDelayH;
   if (e !== null && e !== undefined && e !== "" && fin(Number(e)) && fin(m.wakeGap)) f.expect = Number(e);
 
   // 결과를 받기 전과 뒤: 받은 날 기록까지가 전, 다음 날부터가 뒤. 각각 5일 이상일 때만
   if (feedbackDate) {
-    const pre = all.filter((r) => r.date <= feedbackDate), post = all.filter((r) => r.date > feedbackDate);
-    if (pre.length >= 5 && post.length >= 5) {
-      const a = residSd(pre, "bed18"), b = residSd(post, "bed18");
-      if (fin(a) && fin(b)) f.change = { date: feedbackDate, pre: a, post: b };
-    }
+    const pre = residSd(all.filter((r) => r.date <= feedbackDate), "bed18"), post = residSd(all.filter((r) => r.date > feedbackDate), "bed18");
+    if (fin(pre) && fin(post)) f.change = { date: feedbackDate, pre, post };
   }
   // 참가자 9명(10%, 20% … 90% 자리의 값) + 나 = 10명. 자리 사이는 분위수를 직선으로 잇는다(percentileOf와 같은 방식)
   const q = f.q.bedResidSd;
@@ -49,244 +45,170 @@ function facts(records, survey, ref, feedbackDate) {
   }
   f.world = OECD_SLEEP.map((c) => ({ name: c.name, v: c.min })).concat({ name: "나", v: m.sleepMean, me: true }).sort((a, b) => b.v - a.v);
   f.worldRank = f.world.findIndex((x) => x.me) + 1;
-  f.krRank = OECD_SLEEP.findIndex((c) => c.name === "한국") + 1;
-  // 평일·주말 평균에서 벗어난 정도(분): 편차를 그릴 때 쓴다
-  const resid = (rs) => { const g = [false, true].map((w) => mean(rs.filter((r) => r.weekend === w).map((r) => r.bed18))); return new Map(rs.map((r) => [r, r.bed18 - g[r.weekend ? 1 : 0]])); };
-  f.resid = resid(rows);
-  if (f.change) f.resid2 = new Map([...resid(rows.filter((r) => r.date <= feedbackDate)), ...resid(rows.filter((r) => r.date > feedbackDate))]);
+  f.krRank = f.world.findIndex((x) => x.name === "한국") + 1;
+  f.range = `${md(all[0] ? all[0].date : "2000-01-01")}–${md(all.length ? all[all.length - 1].date : "2000-01-01")}`;
   return f;
 }
 
-// ---------------------------------------------------------------- 장면 (글)
-// phase: q 질문, a 답. state: 막대 모양. field: 바탕색
-function scenes(f) {
-  const { m, q } = f, out = [];
-  const add = (o) => { out.push(o); return o; };
-  const first = f.rows[0].date, last = f.rows[f.rows.length - 1].date;
-  add({ kind: "open", field: 0, steps: [["a", "time"]],
-    html: `<h1>${md(first)}부터<br>${md(last)}까지<br>이렇게 잤어요</h1><p>보통 ${bed18ToHhmm(m.bedMean18)}에 자고<br>${minToHhmm(m.wakeMean)}에 일어났어요.</p>` });
+// ---------------------------------------------------------------- 이야기
+// ask 질문(아래를 넓게 비워 한 박자 쉰다), lead 그림에 바로 붙는 말, art 그림, say 답 한마디
+function story(f, title) {
+  const { m, q } = f, arts = [], out = [];
+  let on = "night";
+  const spans = (t) => t.map((x) => `<span>${x}</span>`).join("");
+  const head = (cls) => (t, to = on) => { out.push(`<section class="${cls}" data-on="${on}" data-to="${to}"><h2>${spans(t)}</h2></section>`); on = to; };
+  const ask = head("rc-ask"), lead = head("rc-lead");
+  const say = (t, ...subs) => out.push(`<section class="rc-say" data-on="${on}">${t ? `<p class="rc-big">${spans(t)}</p>` : ""}${subs.filter(Boolean).map((x) => `<p>${x}</p>`).join("")}</section>`);
+  const canvas = (a) => { arts.push(a); return `<canvas role="img" aria-label="${esc(a.label)}"></canvas>`; };
+  const art = (a, over = on, next = over) => { out.push(`<figure class="rc-art" data-on="${over}">${canvas(a)}</figure>`); on = next; };
 
-  add({ field: 1, steps: [["q", "thin"], ["a", "length"]], q: "하루에 몇 시간이나<br>잤을까요?", num: h1(m.sleepMean), unit: "시간",
-    line: q.sleepMean ? `다른 참가자는 보통 ${h1(q.sleepMean.p50)}시간이었어요.` : "하루 평균이에요." });
+  out.push(`<section class="rc-cover" data-on="dusk"><figure class="rc-art">${canvas(draw.dusk(f))}</figure>
+    <p class="rc-top"><span>${esc(title)}</span><span>${f.range}</span></p><h1>${spans(["보통 이 시각에", "잠들었어요"])}</h1>
+    <p class="rc-cue"><span>아래로 내려 보세요</span><svg viewBox="0 0 40 56" aria-hidden="true"><path d="M20 3v48M4 35l16 16 16-16"/></svg></p></section>`);
 
-  if (f.hasWeek) {
-    const sj = m.socialJetlagSigned, near = Math.abs(sj) < 30;
-    add({ field: 1, steps: [["q", "thin"], ["a", "week"]], q: "주말엔 얼마나<br>늦어졌을까요?",
-      num: near ? String(Math.round(Math.abs(sj))) : h1(Math.abs(sj)), unit: near ? "분" : "시간",
-      line: near ? "평일과 주말이 거의 같았어요." : sj > 0 ? "늦게 자고, 늦게 일어났어요." : "오히려 일찍 자고 일찍 일어났어요.",
-      sub: fin(f.expect) ? `늦잠은 ${f.expect.toFixed(1).replace(".0", "")}시간쯤일 거라고 했는데, 실제로는 ${(m.wakeGap / 60).toFixed(1)}시간이었어요.` : "" });
-  }
   if (fin(m.bedResidSd)) {
-    add({ field: 2, steps: [["q", "thin"], ["a", "spread"]], q: "잠드는 시각은<br>매일 비슷했을까요?", num: `±${Math.round(m.bedResidSd)}`, unit: "분",
-      line: "날마다 이 정도씩 달랐어요." });
-    if (f.ten) add({ field: 2, noq: true, steps: [["a", "ten"]], num: String(f.tenRank), unit: "번째",
-      line: "참가자 10명을 고르게 자는 순서로 세우면 여기예요." });
+    ask(["잠드는 시각은", "매일 비슷했을까요?"]);
+    art(draw.spread(f));
+    say(m.bedResidSd < 15 ? ["거의 같은 시각에", "잠들었어요."] : ["잠드는 시각이", "날마다 이만큼 달랐어요."]);
+    if (f.ten) {
+      lead(["참가자 10명 중에", "몇 번째일까요?"], "deep");
+      art(draw.rank(f));
+      say(null, `고르게 잔 순서예요.<br>맨 위는 ±${Math.round(f.ten[0].v)}분, 맨 아래는 ±${Math.round(f.ten[9].v)}분.`);
+    }
   }
   if (f.change) {
-    const d = f.change.post - f.change.pre;
-    add({ field: 3, steps: [["q", "thin"], ["a", "change"]], q: "결과를 받은 뒤로<br>달라졌을까요?", num: String(Math.round(Math.abs(d))), unit: "분",
-      line: Math.abs(d) < 5 ? "거의 그대로였어요." : d < 0 ? "그만큼 더 고르게 잤어요." : "그만큼 더 들쭉날쭉해졌어요." });
+    const d = Math.round(f.change.post) - Math.round(f.change.pre), n = `${Math.abs(d)}분만큼 더`;
+    ask(["결과를 받은 뒤로", "달라졌을까요?"], "deep");
+    art(draw.change(f));
+    say(Math.abs(d) < 5 ? ["거의 그대로였어요."] : [n, d < 0 ? "고르게 잤어요." : "들쭉날쭉해졌어요."]);
   }
-  if (fin(f.wdSleep)) add({ field: 4, steps: [["q", "thin"], ["a", "teen"]], q: "또래는<br>얼마나 잘까요?", num: h1(f.wdSleep), unit: "시간",
-    line: f.wdSleep / 60 >= KR_TEEN_WEEKDAY.boys ? "평일에 또래보다 더 잤어요." : f.wdSleep / 60 <= KR_TEEN_WEEKDAY.girls ? "평일에 또래보다 덜 잤어요." : "평일엔 또래와 비슷하게 잤어요." });
-  if (fin(m.sleepMean)) add({ field: 4, noq: true, steps: [["a", "world"]], num: String(f.worldRank), unit: "번째",
-    line: `${OECD_SLEEP.length}개 나라 평균 옆에 놓으면 여기예요. 한국은 ${f.krRank}번째예요.` });
+  if (fin(f.sj)) {
+    const { sj } = f, o = q.socialJetlag;
+    ask(["주말에는 시차가", "얼마나 났을까요?"], "night");
+    art(draw.jetlag(f));
+    say(Math.abs(sj) < 15 ? ["평일과 주말이", "거의 같았어요."] : ["주말엔 잠의 한가운데가", `이만큼 ${sj > 0 ? "늦어졌어요." : "빨라졌어요."}`],
+      o && `다른 참가자는 보통 ${hm(o.p50)}이었어요.`,
+      fin(f.expect) && m.wakeGap >= 1 && `늦잠은 ${hm(f.expect * 60)}쯤일 거라고 했는데, 실제로는 ${hm(m.wakeGap)}이었어요.`);
+  }
+  lead(["아침엔 이 시각에", "일어났어요"], "night");
+  art(draw.dawn(f), "morning");
 
-  const li = (label, v, u) => `<li>${label}<b>${v}<small>${u}</small></b></li>`;
-  add({ kind: "sum", field: 5, steps: [["a", "time"]], html: `<ul class="rc-sum">
-    ${li("하루 평균", h1(m.sleepMean), "시간")}
-    ${f.hasWeek ? li("주말에 늦어진 시간", h1(Math.abs(m.socialJetlagSigned)), "시간") : ""}
-    ${f.change ? li("결과 받기 전 편차", `±${Math.round(f.change.pre)}`, "분") + li("결과 받은 뒤 편차", `±${Math.round(f.change.post)}`, "분") : fin(m.bedResidSd) ? li("잠드는 시각 편차", `±${Math.round(m.bedResidSd)}`, "분") : ""}</ul>` });
-  return out;
+  ask(["하루에 얼마나", "잤을까요?"]);
+  art(draw.level(f), "morning", "night");
+  if (q.sleepMean) {
+    const d = m.sleepMean - q.sleepMean.p50, ten = Math.round(Math.abs(d) / 10) * 10;
+    say(ten < 10 ? ["다른 참가자와", "비슷하게 잤어요."] : ["다른 참가자보다", `${hm(ten)}쯤 ${d > 0 ? "더" : "덜"} 잤어요.`]);
+  }
+  if (fin(f.wdSleep)) {
+    const t = KR_TEEN_WEEKDAY, v = f.wdSleep / 60;
+    ask(["또래는", "얼마나 잘까요?"]);
+    art(draw.teens(f, t), "morning");
+    say(v >= t.boys ? ["평일에 또래보다", "더 잤어요."] : v <= t.girls ? ["평일에 또래보다", "덜 잤어요."] : ["평일엔 또래와", "비슷하게 잤어요."], `한국 중고등학생 평일 평균, ${t.year}년`);
+  }
+  on = "morning";
+  lead([`${OECD_SLEEP.length}개 나라와`, "나란히 세우면"]);
+  art(draw.world(f), "morning", "dusk");
+  say([`한국은 ${f.krRank}번째예요.`], "나라마다 하루 평균 수면, OECD 2021년");
+  art(draw.poster(f, { title, range: f.range, rows: [
+    { zone: "dusk", name: "잠든 시각", parts: [bed18ToHhmm(m.bedMean18)] },
+    fin(m.bedResidSd) && { zone: "night", name: "편차", parts: [`±${Math.round(m.bedResidSd)}`, "분"] },
+    fin(f.sj) && { zone: "night", name: "사회적 시차", parts: draw.spell(f.sj) },
+    { zone: "night", name: "하루 평균", parts: [h1(m.sleepMean), "시간"] },
+    { zone: "morning", name: "일어난 시각", parts: [minToHhmm(m.wakeMean)] },
+  ].filter(Boolean) }), "dusk", "morning");
+  return { html: out.join(""), arts };
 }
 
-const sceneHtml = (s) => {
-  if (s.html) return `<div class="rc-scene rc-open" data-phase="a">${s.html}</div>`;
-  const glyphs = [...s.num].map((c) => `<i><b>${c}</b></i>`).join("");
-  return `<section class="rc-scene${s.noq ? " noq" : ""}" data-phase="${s.steps[0][0]}">${s.q ? `<h2 class="rc-q">${s.q}</h2>` : ""}
-    <div class="rc-ans"><p class="rc-num" aria-label="${esc(s.num)}${esc(s.unit)}"><span aria-hidden="true">${glyphs}</span><small aria-hidden="true">${s.unit}</small></p>
-    <p class="rc-line">${s.line}</p>${s.sub ? `<p class="rc-sub">${s.sub}</p>` : ""}</div></section>`;
-};
+// ---------------------------------------------------------------- 스크롤
+// q: 그림이 드러난 정도. 화면 아래 끝에 닿으면 0, 가운데에 오면 다 드러난다. 내릴 때만 늘고, 멈추면 남은 만큼 스스로 채운다.
+//    (멈춘 화면의 값은 언제나 진짜 값이다)
+// p: 그림의 지금 위치(0 아래 ~ 1 위). 물결이 옆으로 흐르는 데 쓴다.
+function mount(root, arts) {
+  const { signal } = stop, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const cover = root.querySelector(".rc-cover"), fields = [...document.querySelectorAll("[data-on]")], theme = document.querySelector('meta[name="theme-color"]');
+  const figs = [...root.querySelectorAll(".rc-art")].map((el, i) => ({ el, cv: el.firstElementChild, c: el.firstElementChild.getContext("2d"), art: arts[i], q: 0, p: 0, seen: 0, on: false, born: 0 }));
+  let W = 0, H = 0, pad = 0, dpr = Math.min(2, devicePixelRatio || 1), raf = 0, last = 0, y0 = scrollY, v = 0, rest = 0, odd = false, tick = 0, usual = 0, gaps = [], coarse = false;
 
-// ---------------------------------------------------------------- 막대 모양
-// 각 모양은 { bars: [{x,y,w,h,c,o}], ann: html[], bands: [{x,y,w,h}] }. 좌표는 그림 칸 안의 px.
-function shapes(f, W, H, pad) {
-  const { rows, m } = f, n = rows.length;
-  const day0 = Date.parse(rows[0].date), slots = Math.round((Date.parse(rows[n - 1].date) - day0) / DAY) + 1;
-  const slotOf = (r) => Math.round((Date.parse(r.date) - day0) / DAY);
-  const lo = Math.floor((Math.min(...rows.map((r) => r.bed18)) - 40) / 60) * 60, hi = Math.ceil((Math.max(...rows.map((r) => r.bed18 + r.sleep)) + 40) / 60) * 60;
-  const X = (v) => ((v - lo) / (hi - lo)) * W;
-  const g = (k) => Math.max(1.5, Math.min(3, H / k / 6));                      // 막대 사이 틈
-  const px = (v) => `${v.toFixed(1)}px`;
-  const text = (x, y, t, c = "") => ({ k: "t", x, y, t, c });
-  const rule = (x, y, h, c = "") => ({ k: "u", x, y, h, c });
-  const rh = H / slots;
-  const timeAxis = () => { const a = []; for (let v = Math.ceil(lo / 180) * 180; v <= hi; v += 180) { const x = X(v); if (x < pad * .6 || x > W - pad * .6) continue; a.push(rule(x, 0, H, "tick"), text(x, H + 11, `${((v / 60) + 18) % 24}시`, "c")); } return a; };
-  const base = (r) => ({ x: X(r.bed18), w: X(r.bed18 + r.sleep) - X(r.bed18), y: slotOf(r) * rh + g(slots) / 2, h: rh - g(slots), c: r.weekend ? "b" : "a" });
-  const S = {};
-
-  S.time = () => ({ bars: rows.map(base), ann: timeAxis() });
-  S.thin = () => ({ bars: rows.map((r) => { const b = base(r); return { ...b, y: b.y + b.h / 2 - 1, h: 2 }; }), ann: [] });
-
-  S.length = () => {
-    const max = Math.max(600, ...rows.map((r) => r.sleep)), L = (v) => (v / max) * (W - pad);
-    const ord = [...rows].sort((a, b) => b.sleep - a.sleep), h = H / n;
-    const mine = L(m.sleepMean), o = f.q.sleepMean ? L(f.q.sleepMean.p50) : NaN;
-    const ann = [rule(mine, -8, H + 8), text(mine - 8, H + 11, `나 ${h1(m.sleepMean)}`, "r")];
-    if (fin(o)) { const right = o >= mine; ann.push(rule(o, -8, H + 8, "dash"), text(o + (right ? 8 : -8), H + 11, `다른 참가자 ${h1(f.q.sleepMean.p50)}`, right ? "" : "r")); if (!right) ann[1] = text(mine + 8, H + 11, `나 ${h1(m.sleepMean)}`); }
-    return { bars: rows.map((r) => ({ x: 0, w: L(r.sleep), y: ord.indexOf(r) * h + g(n) / 2, h: h - g(n), c: r.weekend ? "b" : "a" })), ann };
-  };
-
-  S.week = () => {
-    const A = rows.filter((r) => !r.weekend), B = rows.filter((r) => r.weekend), lab = 26, h = (H - lab * 2) / n;
-    const mid = (a) => mean(a.map((r) => r.bed18 + r.sleep / 2)), x1 = X(mid(A)), x2 = X(mid(B)), yB = lab * 2 + A.length * h;
-    const place = (r) => (r.weekend ? yB + B.indexOf(r) * h : lab + A.indexOf(r) * h);
-    return { bars: rows.map((r) => ({ ...base(r), y: place(r) + g(n) / 2, h: h - g(n) })),
-      bands: [{ x: Math.min(x1, x2), w: Math.abs(x2 - x1), y: 0, h: H }],
-      ann: [text(pad, 3, "평일"), text(pad, yB - lab + 3, "토·일요일", "hl"), rule(x1, lab, A.length * h), rule(x2, yB, B.length * h),
-        text(x1 - 6, H + 11, `평일 ${bed18ToHhmm(mid(A))}`, "r"), text(x2 + 6, H + 11, `주말 ${bed18ToHhmm(mid(B))}`, "")] };
-  };
-
-  // 편차: 왼쪽 끝(잠든 시각)만 보이게 확대. 가운데 세로선이 평소, 띠가 ±편차
-  const residX = (map) => { const max = Math.max(60, Math.ceil((Math.max(...[...map.values()].map(Math.abs)) + 8) / 30) * 30), c = W * .44; return { c, k: (c - pad * .5) / max, max }; };
-  S.spread = () => {
-    const { c, k } = residX(f.resid), sd = m.bedResidSd * k;
-    return { bars: rows.map((r) => ({ ...base(r), x: c + f.resid.get(r) * k, w: W + 60 - (c + f.resid.get(r) * k) })),
-      bands: [{ x: c - sd, w: sd * 2, y: -10, h: H + 10, top: true }], ann: [rule(c, -10, H + 10), text(c, H + 11, "평소 잠드는 시각", "c"), text(pad, H + 11, "일찍"), text(W - pad, H + 11, "늦게", "r")] };
-  };
-
-  S.ten = () => {
-    const max = Math.max(...f.ten.map((x) => x.v)), h = H / 10, L = (v) => (v / max) * (W - pad - 96);
-    const meI = f.tenRank - 1;
-    return { bars: rows.map((r, i) => { const j = Math.min(9, Math.floor((i / n) * 10)); return { x: 0, w: L(f.ten[j].v), y: j * h + 2, h: h - 4, c: j === meI ? "b" : "a" }; }), fill: f.ten.map((t, j) => ({ x: 0, w: L(t.v), y: j * h + 2, h: h - 4, c: t.me ? "b" : "a" })),
-      ann: [text(L(m.bedResidSd) + 12, meI * h + h / 2, `나 ±${Math.round(m.bedResidSd)}분`, "mid hl big"), text(L(f.ten[9].v) + 12, 9 * h + h / 2, `±${Math.round(f.ten[9].v)}분`, "mid"), text(L(f.ten[0].v) + 12, h / 2, `±${Math.round(f.ten[0].v)}분`, "mid")] };
-  };
-
-  S.change = () => {
-    const { c, k } = residX(f.resid2), A = rows.filter((r) => r.date <= f.change.date), B = rows.filter((r) => r.date > f.change.date);
-    const lab = 32, h = (H - lab * 2) / n, yB = lab * 2 + A.length * h, a = f.change.pre * k, b = f.change.post * k;
-    return { bars: rows.map((r) => { const v = f.resid2.get(r) * k, late = r.date > f.change.date; return { x: c + v, w: W + 60 - c - v, y: (late ? yB + B.indexOf(r) * h : lab + A.indexOf(r) * h) + g(n) / 2, h: h - g(n), c: late ? "a" : "m" }; }),
-      bands: [{ x: c - a, w: a * 2, y: lab, h: A.length * h, top: true }, { x: c - b, w: b * 2, y: yB, h: B.length * h, top: true }],
-      ann: [text(pad, 5, `받기 전 ±${Math.round(f.change.pre)}분`, "big"), text(pad, yB - lab + 5, `받은 뒤 ±${Math.round(f.change.post)}분`, "big"), rule(c, lab, A.length * h), rule(c, yB, B.length * h), text(c, H + 11, "평소 잠드는 시각", "c"), text(pad, H + 11, "일찍"), text(W - pad, H + 11, "늦게", "r")] };
-  };
-
-  S.teen = () => {
-    const t = KR_TEEN_WEEKDAY, three = [{ n: "나", v: f.wdSleep / 60, me: true }, { n: "남학생", v: t.boys }, { n: "여학생", v: t.girls }];
-    const h = H / 3, L = (v) => (v / Math.max(8, ...three.map((x) => x.v))) * W;
-    return { fill: three.map((x, j) => ({ x: 0, w: L(x.v), y: j * h + 3, h: h - 6, c: x.me ? "b" : "a" })),
-      bars: rows.map((r, i) => { const j = Math.min(2, Math.floor((i / n) * 3)); return { x: 0, w: L(three[j].v), y: j * h + 3, h: h - 6, c: three[j].me ? "b" : "a" }; }),
-      ann: three.flatMap((x, j) => [text(pad, j * h + h / 2, x.n, `mid big lite`), text(L(x.v) - 16, j * h + h / 2, `${x.v.toFixed(1)}시간`, "mid big r lite")]).concat(text(pad, H + 11, `한국 중고등학생 평일 평균, ${t.year}년`)) };
-  };
-
-  S.world = () => {
-    const w = f.world, h = H / w.length, L = (v) => (v / w[0].v) * Math.min(W * .56, W - pad - 190);
-    const lab = (x, i, c) => text(L(x.v) + 10, i * h + h / 2, `${esc(x.name)} ${hm(x.v)}`, `mid ${c}`);
-    const kr = w.findIndex((x) => x.name === "한국"), me = f.worldRank - 1;
-    const ann = [lab(w[0], 0, ""), lab(w[me], me, "hl")];
-    if (kr > 0 && Math.abs(kr - me) * h > 15) ann.push(lab(w[kr], kr, ""));
-    return { fill: w.map((x, i) => ({ x: 0, w: L(x.v), y: i * h + .75, h: h - 1.5, c: x.me ? "b" : x.name === "한국" ? "a" : "m" })), ann };
-  };
-  return { S, px };
-}
-
-// ---------------------------------------------------------------- 무대
-function mount(root, f, sc) {
-  const el = (s) => root.querySelector(s);
-  const track = el(".rc-track"), stage = el(".rc-stage"), fig = el(".rc-fig"), plot = el(".rc-plot"), annEl = el(".rc-ann"), clock = el(".rc-clock"), picked = el(".rc-picked");
-  const sceneEls = [...root.querySelectorAll(".rc-scene")], html = document.documentElement;
-  const POOL = Math.max(f.rows.length, f.world.length);
-  const bars = Array.from({ length: POOL }, () => { const d = document.createElement("div"); d.className = "rc-b"; plot.insertBefore(d, annEl); return d; });
-  const bands = [0, 1].map(() => { const d = document.createElement("div"); d.className = "rc-band"; plot.insertBefore(d, annEl); return d; });
-  const steps = sc.flatMap((s, i) => s.steps.map(([phase, state]) => ({ i, phase, state, field: s.field })));
-  const STEP = 82;                                                            // 한 걸음 = 화면 높이의 82%
-  track.style.height = `calc(${(steps.length - 1) * STEP}vh + 100vh)`;
-  let cur = -1, geo = null, annTimer = 0, hinted = false;
-
-  const put = (d, b) => { d.style.transform = `translate(${b.x}px,${b.y}px) scale(${Math.max(0, b.w) / 100},${Math.max(0, b.h) / 100})`; };
-  function draw(state) {
-    const s = geo.S[state](), n = f.rows.length;
-    // 모양에 채울 막대(fill)가 따로 있으면 그 수만큼, 나머지는 같은 자리에 겹쳐 숨긴다. 밤 막대는 순서대로 모인다
-    const main = s.fill || s.bars;
-    bars.forEach((d, i) => {
-      let b = main[i], hide = false;
-      if (!b) { b = s.fill ? s.fill[i % s.fill.length] : { ...s.bars[i % n], h: 0 }; hide = true; }
-      d.style.setProperty("--d", `${Math.round((b.y / Math.max(1, plot.clientHeight)) * 260)}ms`);
-      d.className = `rc-b ${b.c}`; d.style.opacity = hide ? 0 : 1; put(d, b);
-    });
-    bands.forEach((d, i) => {
-      const b = (s.bands || [])[i];
-      if (b) { d.style.transform = `translate(${b.x}px,${b.y}px)`; d.style.width = `${b.w}px`; d.style.height = `${b.h}px`; d.style.opacity = 1; } else d.style.opacity = 0;
-    });
-    annEl.classList.remove("on");
-    clearTimeout(annTimer);
-    annTimer = setTimeout(() => {
-      annEl.innerHTML = s.ann.map((a) => (a.k === "t" ? `<span class="${a.c}">${a.t}</span>` : `<u class="${a.c}"></u>`)).join("");
-      [...annEl.children].forEach((e, i) => { const a = s.ann[i]; e.style.left = `${a.x}px`; e.style.top = `${a.y}px`; if (a.h) e.style.height = `${a.h}px`; });
-      annEl.classList.add("on");
-    }, cur < 0 ? 0 : 200);
+  function paint(g, now) {
+    g.c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.c.clearRect(0, 0, W, g.h);
+    g.art.draw(g.c, { W, H, h: g.h, pad, q: g.q, p: g.p, v, t: now / 1000, born: g.born ? (now - g.born) / 1000 : 0, flow: still ? 0 : (g.p - .5) * W * .4 + now * .004, still });
   }
   function measure() {
-    const pad = parseFloat(getComputedStyle(el(".rc-top")).paddingLeft) || 24;
-    geo = shapes(f, plot.clientWidth, plot.clientHeight, pad);
-    root.querySelectorAll(".rc-q").forEach((q) => q.parentElement.style.setProperty("--qlines", Math.max(1, Math.round(q.offsetHeight / (parseFloat(getComputedStyle(q).fontSize) * 1.26)))));
-    fitNum();
+    draw.forget();
+    W = root.clientWidth; H = cover.offsetHeight; pad = parseFloat(getComputedStyle(cover).paddingLeft);
+    for (const g of figs) {
+      g.h = Math.round(g.art.height(W, H, pad)); g.a = g.art.anchor(g.h, W, H);
+      g.el.style.height = `${g.h}px`; g.cv.width = Math.round(W * dpr); g.cv.height = Math.round(g.h * dpr);
+      if (g.art.measure) g.art.measure(g.el);
+      paint(g, performance.now());
+    }
   }
-  // 큰 값의 높이는 모든 장에서 같고, 글자 폭(62~125%)만 달라져 단 폭에 맞는다
-  function fitNum() {
-    const box = el(".rc-text"), wide = innerWidth >= 900, size = wide ? Math.min(280, box.clientHeight * .36, box.clientWidth * .4) : Math.min(188, box.clientHeight * .43, stage.clientWidth * .42);
-    root.querySelectorAll(".rc-num").forEach((n) => {
-      n.style.setProperty("--num", `${size}px`);
-      const room = n.parentElement.clientWidth;
-      for (let w = 125; w >= 62; w -= 3) { n.style.fontStretch = `${w}%`; if (n.firstElementChild.offsetWidth + n.lastElementChild.offsetWidth + 10 <= room + size * .04) break; }
-    });
+  // 느린 휴대폰: 내리는 동안의 갱신 간격이 가만히 있을 때(usual)보다 뚜렷이 길면, 멈춘 틈에 그림의 촘촘함을 한 단계 낮춘다
+  function pace(gap) {
+    if (gap < 250) gaps.push(gap);
+    if (gaps.length < 30) return;
+    const mid = gaps.sort((a, b) => a - b)[15];
+    gaps = []; coarse = usual > 0 && mid > 20 && mid > usual * 1.6 && dpr > 1.2;
   }
-  // 글자 왼쪽 빈틈(글자 폭 비율)만큼 당겨, 큰 값의 왼쪽 끝을 아래 글줄과 맞춘다
-  const LSB = { "1": .07, "±": .081, "3": .038, "2": .042, "4": .03 };
-  root.querySelectorAll(".rc-num").forEach((n) => n.style.setProperty("--lsb", LSB[n.querySelector("b").textContent] || .046));
-  function go(k) {
-    if (k === cur) return;
-    const s = steps[k];
-    unpick();
-    draw(s.state);
-    sceneEls.forEach((e, i) => { e.classList.toggle("on", i === s.i); if (i === s.i) e.dataset.phase = s.phase; else if (i > s.i) e.dataset.phase = sc[i].steps[0][0]; });
-    html.dataset.field = s.field;
-    fig.classList.toggle("hint", k === 0 && !hinted);
-    cur = k;
+  function frame(now) {
+    raf = 0;
+    const gap = now - tick, dt = Math.min(50, now - last || 16), y = scrollY, dy = Math.abs(y - y0);
+    tick = now;
+    if (dy > 2) pace(gap);
+    if (rest > 500 && dy < 1) {                                               // 멈춰 있을 땐 절반만 그린다
+      if (coarse) { coarse = false; dpr = dpr > 1.5 ? 1.5 : 1.2; measure(); }
+      if ((odd = !odd)) { raf = requestAnimationFrame(frame); return; }
+      if (gap < 60) usual += (gap - usual) * (usual ? .1 : 1);                // 바로 앞 갱신에서 아무것도 그리지 않았으니 이 기기의 원래 간격이다
+    }
+    last = now; y0 = y; rest = dy < 1 ? rest + dt : 0;
+    v += (Math.min(1, dy / dt / 2.5) - v) * (1 - Math.exp(-dt / 180));
+    let any = false;
+    for (const g of figs) {
+      if (!g.on) continue;
+      any = true;
+      if (!g.born) g.born = now;
+      const r = g.el.getBoundingClientRect(), at = clamp((innerHeight - r.top - g.a) / innerHeight), auto = rest > 160 && at > .03;
+      g.seen = Math.max(g.seen, auto ? 1 : at);
+      g.q += (g.seen - g.q) * (1 - Math.exp(-dt / (g.seen > at + .1 ? 700 : 70)));
+      g.p += (at - g.p) * (1 - Math.exp(-dt / 70));
+      if (r.top < innerHeight + 40 && r.bottom > -40) paint(g, now);
+    }
+    if (any) raf = requestAnimationFrame(frame);
   }
-  const t0 = f.m.bedMean18, t1 = f.m.wakeMean + 360;
-  function onScroll() {
-    const r = track.getBoundingClientRect(), vh = innerHeight, p = -r.top / (vh * STEP / 100);
-    const total = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - vh)));
-    clock.textContent = bed18ToHhmm(t0 + (t1 - t0) * total);
-    go(Math.min(steps.length - 1, Math.max(0, Math.floor(p + .45))));
-  }
-  // 막대를 누르면 그날이 보인다 (시간대로 늘어놓은 화면에서만)
-  function unpick() { fig.classList.remove("pick"); bars.forEach((b) => b.classList.remove("sel")); }
-  fig.addEventListener("click", (ev) => {
-    if (steps[cur].state !== "time") return;
-    const y = ev.clientY - plot.getBoundingClientRect().top, list = geo.S.time().bars;
-    let best = 0; list.forEach((b, i) => { if (Math.abs(b.y + b.h / 2 - y) < Math.abs(list[best].y + list[best].h / 2 - y)) best = i; });
-    if (bars[best].classList.contains("sel")) return unpick();
-    unpick(); hinted = true; fig.classList.remove("hint"); bars[best].classList.add("sel"); fig.classList.add("pick");
-    const d = f.rows[best];
-    picked.textContent = `${md(d.date)} ${WD[d.wd]}  ${bed18ToHhmm(d.bed18)}–${minToHhmm(d.wake)}  ${hm(d.sleep)}`;
-  });
-  let raf = 0;
-  if (stop) stop.abort();                                                     // 다시 그릴 때 앞 화면의 스크롤 처리를 끊는다
-  stop = new AbortController();
-  const { signal } = stop;
-  addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; onScroll(); }); }, { passive: true, signal });
-  let w0 = innerWidth;
-  addEventListener("resize", () => { if (innerWidth !== w0 || innerWidth > 900) { w0 = innerWidth; measure(); draw(steps[Math.max(0, cur)].state); } }, { signal });
-  measure(); onScroll();
-  if (document.fonts) Promise.all([document.fonts.load('600 100px "Archivo Wide"', "0123456789.±"), document.fonts.ready]).then(() => { if (!signal.aborted) { measure(); draw(steps[cur].state); } });
+  measure();
+  const near = new IntersectionObserver((es) => { for (const e of es) figs.find((g) => g.el === e.target).on = e.isIntersecting; if (!raf && !still) raf = requestAnimationFrame(frame); }, { rootMargin: "20% 0px" });
+  figs.forEach((g) => near.observe(g.el));
+  // 화면 맨 위에 닿은 색면을 브라우저 테두리 색으로
+  let tinted = 0;
+  const tint = () => {
+    tinted = 0;
+    const x = fields.find((e) => { const r = e.getBoundingClientRect(); return r.top <= 1 && r.bottom > 1; });
+    if (!x || document.documentElement.dataset.field === x.dataset.on) return;
+    document.documentElement.dataset.field = x.dataset.on;
+    if (theme) theme.content = getComputedStyle(document.body).backgroundColor;
+  };
+  addEventListener("scroll", () => { if (!tinted) tinted = setTimeout(tint, 120); }, { passive: true, signal });
+  let w0 = innerWidth, late = 0;
+  addEventListener("resize", () => { if (innerWidth === w0 && innerWidth < 900) return; w0 = innerWidth; clearTimeout(late); late = setTimeout(measure, 80); }, { signal });
+  if (document.fonts) Promise.all([document.fonts.load('800 40px "Wanted Sans Variable"', draw.CANVAS_TEXT), document.fonts.ready]).then(() => { if (!signal.aborted) measure(); });
+
+  // 첫 화면: 내릴 때까지 화면이 스스로 살짝 올라갔다 내려와 아래가 있음을 보여 준다
+  let timer = 0;
+  const hint = () => {
+    if (signal.aborted || scrollY > 10) return;
+    if (!document.hidden) for (const e of [cover, cover.nextElementSibling]) e.animate({ transform: ["none", `translateY(${-Math.round(H * .17)}px)`, "none"], easing: ["cubic-bezier(.5,0,.2,1)", "cubic-bezier(.5,0,.3,1)", "linear"], offset: [0, .45, 1] }, 1700);
+    timer = setTimeout(hint, 4800);
+  };
+  if (!still) timer = setTimeout(hint, 3200);
+  signal.addEventListener("abort", () => { near.disconnect(); cancelAnimationFrame(raf); [timer, late, tinted].forEach(clearTimeout); });
 }
 
-// ---------------------------------------------------------------- 무대 다음: 목표, 모든 기록
+// ---------------------------------------------------------------- 이야기 다음: 목표, 모든 기록
 function goalsHtml(withForm, goalUntil) {
   const src = (k) => (SOURCES[k] ? `<a href="${esc(SOURCES[k].url)}" target="_blank" rel="noopener noreferrer">${esc(SOURCES[k].name)}</a>` : "");
   const goals = goalOptions();
-  return `<section><h2>이제 하나만<br>바꿔 볼까요?</h2>
+  return `<section><h2><span>이제 하나만</span><span>바꿔 볼까요?</span></h2>
     <div class="rc-goals" role="radiogroup" aria-label="${goalUntil ? `${esc(goalUntil)}까지 해 볼 목표` : "해 볼 목표"}">${goals.map((g) => `<label><input type="radio" name="goal" value="${g.id}">${esc(g.text)}</label>`).join("")}</div>
     ${goals.map((g) => `<div class="rc-help" data-goal="${g.id}" hidden><h3>이렇게 시작해 보세요</h3><p class="plan">${esc(PLAN_EXAMPLES[g.id] || "")}</p>
       <ul>${(TIPS[g.id] || []).map((t) => `<li>${esc(t.text)}<br>${src(t.src)}</li>`).join("")}</ul></div>`).join("")}
@@ -305,7 +227,7 @@ function tableHtml(f, note) {
       ${row("하루 평균 수면", fin(m.sleepMean) && hr(m.sleepMean), o("sleepMean", hr))}
       ${row("평균 잠든 시각", bed18ToHhmm(m.bedMean18))}${row("평균 일어난 시각", minToHhmm(m.wakeMean))}
       ${row("수면 중간 시각", bed18ToHhmm(m.midMean18), o("midMean18", bed18ToHhmm))}
-      ${row("평일과 주말 차이", fin(m.socialJetlag) && hr(m.socialJetlag), o("socialJetlag", hr))}
+      ${row("사회적 시차", fin(f.sj) && hm(Math.abs(f.sj)), o("socialJetlag", hm))}
       ${row("잠드는 시각 편차", fin(m.bedResidSd) && mi(m.bedResidSd), o("bedResidSd", mi))}
       ${row("일어나는 시각 편차", fin(m.wakeResidSd) && mi(m.wakeResidSd), o("wakeResidSd", mi))}
       ${row("마지막 주 잠든 시각", fin(d) && (Math.abs(d) < 1 ? "그대로" : `${Math.round(Math.abs(d))}분 ${d > 0 ? "늦어짐" : "빨라짐"}`))}
@@ -341,21 +263,18 @@ function wireGoals(root, { storageKey, checkCode }) {
 }
 
 export function renderResults(el, { records, survey, classRef, storageKey, checkCode, goalUntil, feedbackDate, title = "내 생활리듬", note = "" }) {
-  document.documentElement.dataset.field ||= "0";
+  if (stop) stop.abort();                                                     // 다시 그릴 때 앞 화면의 스크롤 처리를 끊는다
+  stop = new AbortController();
+  document.documentElement.dataset.field = "dusk";
   const f = facts(records, survey, classRef, feedbackDate);
   if (f.m.nValid < 3) {
-    el.innerHTML = `<div class="rc-after"><h2>기록이<br>더 필요해요</h2><p>지금은 ${f.m.nValid}일이에요. 3일 이상 있으면 보여 줄 수 있어요.</p></div>`;
+    el.innerHTML = `<div class="rc-after" data-on="dusk"><h2><span>기록이</span><span>더 필요해요</span></h2><p>지금은 ${f.m.nValid}일이에요. 3일 이상 있으면 보여 줄 수 있어요.</p></div>`;
     return f.m;
   }
-  const sc = scenes(f);
-  el.innerHTML = `<div class="rc-track"><div class="rc-stage">
-      <header class="rc-top"><span>${esc(title)}</span><span class="rc-clock" aria-hidden="true"></span></header>
-      <div class="rc-text">${sc.map(sceneHtml).join("")}</div>
-      <figure class="rc-fig" aria-label="날마다 잠든 시각부터 일어난 시각까지를 나타낸 막대 ${f.rows.length}개"><div class="rc-plot"><div class="rc-ann"></div></div><span class="rc-hint">막대를 눌러 보세요</span><div class="rc-picked" aria-live="polite"></div></figure>
-    </div></div>
-    <div class="rc-after">${goalsHtml(/^[0-9a-f]{8}$/.test(checkCode || ""), goalUntil)}${tableHtml(f, note)}</div>`;
-  el.querySelectorAll(".rc-num").forEach((n) => [...n.querySelectorAll("i")].forEach((g, i) => g.style.setProperty("--i", i)));
-  mount(el, f, sc);
+  const { html, arts } = story(f, title);
+  el.innerHTML = `<div class="rc-flow">${html}</div>
+    <div class="rc-after" data-on="morning">${goalsHtml(/^[0-9a-f]{8}$/.test(checkCode || ""), goalUntil)}${tableHtml(f, note)}</div>`;
+  mount(el.firstElementChild, arts);
   wireGoals(el, { storageKey, checkCode });
   return f.m;
 }

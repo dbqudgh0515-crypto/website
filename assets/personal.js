@@ -18,7 +18,7 @@ function readLink() {
 }
 
 function fail(msg) {
-  out.innerHTML = `<div class="rc-after"><h2>결과를<br>열지 못했어요</h2><p>${msg}<br>받은 메시지의 링크를 다시 눌러 보세요.</p></div>`;
+  out.innerHTML = `<div class="rc-after" data-on="dusk"><h2><span>결과를</span><span>열지 못했어요</span></h2><p>${msg}<br>받은 메시지의 링크를 다시 눌러 보세요.</p></div>`;
 }
 
 async function main() {

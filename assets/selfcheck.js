@@ -73,7 +73,7 @@ $("go").addEventListener("click", () => {
 // 결과는 입력 화면을 밀어내고 화면 전체를 쓴다. 넣은 기록은 그대로 남아 있다
 function showResult(on) {
   document.documentElement.dataset.theme = on ? "recap" : "quiet";
-  document.documentElement.dataset.field = "0";
+  document.documentElement.dataset.field = "dusk";
   document.querySelector("main").hidden = on;
   $("out").hidden = !on;
   scrollTo(0, on ? 0 : document.body.scrollHeight);
