@@ -1,5 +1,5 @@
 // 공개 자가진단: 입력 -> calc.js 계산 -> 화면. 네트워크 요청은 없다 (index.html의 CSP가 막는다).
-import { renderResults } from "./render.js";
+import { renderResults } from "./recap.js";
 import classRef from "./class_ref.js";
 import demo from "../examples/forecast_21d.js";
 
@@ -66,9 +66,18 @@ $("go").addEventListener("click", () => {
   $("msg").textContent = recs.length ? "" : "기록을 한 줄 이상 넣어 주세요.";
   if (!recs.length) return;
   const survey = { selfRegularity: $("selfReg").value || null, expectedWeekendDelayH: $("expDelay").value === "" ? null : Number($("expDelay").value) };
-  renderResults($("out"), { records: recs, survey, classRef, feedbackText: null, storageKey: null });
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;   // 움직임 줄이기면 부드러운 스크롤도 끈다
-  $("out").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  history.pushState({ result: true }, "");                                // 뒤로 가기를 누르면 입력 화면으로
+  showResult(true);
+  renderResults($("out"), { records: recs, survey, classRef, storageKey: null });
 });
+// 결과는 입력 화면을 밀어내고 화면 전체를 쓴다. 넣은 기록은 그대로 남아 있다
+function showResult(on) {
+  document.documentElement.dataset.theme = on ? "recap" : "quiet";
+  document.documentElement.dataset.field = "0";
+  document.querySelector("main").hidden = on;
+  $("out").hidden = !on;
+  scrollTo(0, on ? 0 : document.body.scrollHeight);
+}
+addEventListener("popstate", () => showResult(false));
 
 for (let i = 0; i < 7; i++) addRow();

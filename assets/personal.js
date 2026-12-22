@@ -1,9 +1,8 @@
 // 개인 결과 페이지: 주소의 # 뒤에서 파일 ID와 열쇠를 읽고, 암호문을 받아 브라우저에서 푼다.
 import { openSealed } from "./crypto.js";
-import { renderResults } from "./render.js";
+import { renderResults } from "./recap.js";
 
 const out = document.getElementById("out");
-const meta = document.getElementById("meta");
 const KEY = "rhythm-link";
 
 function readLink() {
@@ -19,9 +18,7 @@ function readLink() {
 }
 
 function fail(msg) {
-  meta.textContent = "";
-  out.innerHTML = `<section class="card"><h2>결과를 열지 못했어요</h2><p>${msg}</p>
-    <p class="note">받은 메시지의 링크를 다시 눌러 보세요. 그래도 안 되면 연구자에게 알려 주세요.</p></section>`;
+  out.innerHTML = `<div class="rc-after"><h2>결과를<br>열지 못했어요</h2><p>${msg}<br>받은 메시지의 링크를 다시 눌러 보세요.</p></div>`;
 }
 
 async function main() {
@@ -35,12 +32,10 @@ async function main() {
   } catch (e) { return fail("인터넷 연결을 확인해 주세요."); }
   let p;
   try { p = await openSealed(bytes, link.k); } catch (e) { return fail("링크가 잘렸거나 바뀐 것 같아요."); }
-  // 예: "본조사 11/16~11/23 기록 (11/23 아침 기록까지 반영)"
-  meta.textContent = p.periodNote || (p.generatedAt ? `${p.generatedAt} 아침 기록까지 반영` : "");
   renderResults(out, { records: p.records, survey: p.survey, classRef: p.classRef,
     feedbackText: p.feedback && p.feedback.text, storageKey: `goal-${link.i}`,
     // 목표 제출: 확인 코드 = 파일 ID 앞 8자 (연구자 링크 목록의 check_code와 같다)
     checkCode: link.i.slice(0, 8),
-    goalUntil: p.goalUntil });                          // 목표 기간: 조사 마지막 날 (예: "12월 6일")
+    goalUntil: p.goalUntil, feedbackDate: p.feedbackDate });                          // 목표 기간: 조사 마지막 날 (예: "12월 6일")
 }
 main();

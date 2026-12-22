@@ -1,0 +1,135 @@
+/* 결과 화면 "하룻밤".
+   - 잠든 밤 막대 한 벌이 처음부터 끝까지 남아 모양만 바뀐다(recap.js).
+   - 장마다 색 하나를 화면 전체에 깐다: 한밤 남색 -> 코발트 -> 동틀 녘 주황 -> 아침 노랑. 오른쪽 위 시계가 함께 간다.
+   - 카드·그림자·둥근 모서리·그라디언트 없음. 위계는 크기 차이로만. 띠(.rc-band)는 언제나 "그 값의 크기"를 뜻한다. */
+
+:root[data-theme="recap"] {
+  --font-ko: "Wanted Sans Variable", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-num: "Archivo Wide", "Wanted Sans Variable", sans-serif;
+  --pad: max(24px, env(safe-area-inset-left, 0px));
+  --ease: cubic-bezier(.2, .85, .2, 1);
+  --t-q: clamp(32px, 9vw, 52px);
+  --t-line: clamp(21px, 5.6vw, 28px);
+  --t-body: 18px;
+  --t-label: 15px;
+}
+/* 장 색. --a 평일 막대, --b 주말·나, --m 물러난 막대, --band 띠 */
+:root[data-field="0"] { --bg: #16256B; --fg: #F6F1E3; --a: #AFC0FF; --b: #FFC83D; --hl: #FFC83D; --m: #3E52A8; --band: rgb(255 255 255 / .12); --rule: rgb(255 255 255 / .2); }
+:root[data-field="1"] { --bg: #1F3BB3; --fg: #F6F1E3; --a: #C6D2FF; --b: #FFC83D; --hl: #FFC83D; --m: #4D67D2; --band: rgb(255 255 255 / .16); --rule: rgb(255 255 255 / .24); }
+:root[data-field="2"] { --bg: #0D5C63; --fg: #F6F1E3; --a: #BFE3DC; --b: #FFC83D; --hl: #FFC83D; --m: #35828A; --band: rgb(255 255 255 / .2); --rule: rgb(255 255 255 / .24); }
+:root[data-field="3"] { --bg: #FF6B2C; --fg: #1B1440; --a: #1B1440; --b: #1B1440; --hl: #1B1440; --m: #A8350B; --band: rgb(255 238 205 / .0); --band-line: 4px solid #FFF0CF; --rule: rgb(27 20 64 / .28); }
+:root[data-field="4"] { --bg: #FFC02E; --fg: #1B1440; --a: #1F3BB3; --b: #D4360A; --hl: #1B1440; --m: #DB990D; --band: rgb(255 255 255 / .42); --rule: rgb(27 20 64 / .24); }
+:root[data-field="5"] { --bg: #FFE3A0; --fg: #1B1440; --a: #1F3BB3; --b: #F2561B; --hl: #1B1440; --m: #E0BD6A; --band: rgb(255 255 255 / .6); --rule: rgb(27 20 64 / .2); }
+
+[data-theme="recap"] * { box-sizing: border-box; }
+[data-theme="recap"] body {
+  margin: 0; background: var(--bg); color: var(--fg); transition: background-color .9s linear, color .5s linear;
+  font: 500 var(--t-body)/1.6 var(--font-ko); letter-spacing: -.015em; word-break: keep-all; overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+}
+:where([data-theme="recap"]) :where(p, h1, h2) { margin: 0; }                 /* :where = 우선순위 0. 아래 규칙의 여백을 덮지 않게 */
+[data-theme="recap"] h1, [data-theme="recap"] h2 { font-family: inherit; }
+[data-theme="recap"] :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+
+/* 고정 무대 */
+.rc-track { position: relative; }
+.rc-stage {
+  position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;
+  display: grid; grid-template: "top" 60px "text" minmax(0, 1fr) "fig" 45% / minmax(0, 1fr);
+}
+.rc-top { grid-area: top; display: flex; justify-content: space-between; align-items: center; padding: 0 var(--pad); font-weight: 600; font-size: 16px; }
+.rc-clock { font-family: var(--font-num); font-stretch: 115%; font-weight: 600; font-size: 17px; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+
+.rc-text { grid-area: text; position: relative; }
+.rc-scene { position: absolute; inset: 8px var(--pad) 0; visibility: hidden; opacity: 0; transition: opacity .3s linear, visibility 0s .3s; }
+.rc-scene.on { visibility: visible; opacity: 1; transition: opacity .3s linear .12s, visibility 0s; }
+
+/* 질문: 크게 섰다가, 답이 나오면 위로 작아진다 */
+.rc-q { font-size: var(--t-q); font-weight: 700; line-height: 1.26; letter-spacing: -.04em; transform-origin: 0 0; transform: translateY(5vh); transition: transform .8s var(--ease), opacity .5s linear; }
+.rc-scene[data-phase="a"] .rc-q { transform: scale(.5); opacity: .82; }
+.rc-ans { position: absolute; left: 0; right: 0; top: calc(var(--t-q) * .5 * 1.26 * var(--qlines, 2) + 14px); }
+.rc-scene.noq .rc-ans { top: 0; }
+
+/* 큰 값: 글자마다 아래에서 올라온다. 폭은 fitNum이 맞춘다 */
+.rc-num { display: flex; align-items: baseline; white-space: nowrap; font-family: var(--font-num); font-weight: 600; font-size: var(--num, 132px); line-height: .92; letter-spacing: -.045em; margin-left: calc(var(--lsb, .045) * -1em); }
+.rc-num i { display: inline-block; font-style: normal; clip-path: inset(-.02em -.06em -.02em -.06em); }   /* overflow: hidden이면 기준선이 내려가 단위가 처진다 */
+.rc-num i > b { display: inline-block; font-weight: inherit; transform: translateY(112%); transition: transform .28s ease-in; }
+.rc-num small { font: 700 clamp(24px, 6.6vw, 32px)/1 var(--font-ko); letter-spacing: -.03em; margin-left: 10px; opacity: 0; transition: opacity .3s linear; }
+.rc-line { font-size: var(--t-line); font-weight: 700; line-height: 1.38; letter-spacing: -.03em; margin-top: 12px; max-width: 20em; }
+.rc-sub { font-size: var(--t-body); font-weight: 500; line-height: 1.5; margin-top: 8px; max-width: 24em; opacity: .9; }
+.rc-line, .rc-sub { opacity: 0; transform: translateY(14px); transition: opacity .25s linear, transform .25s linear; }
+.rc-scene.on[data-phase="a"] .rc-num i > b { transform: none; transition: transform .85s var(--ease) calc(.12s + var(--i) * .07s); }
+.rc-scene.on[data-phase="a"] .rc-num small { opacity: 1; transition-delay: .55s; }
+.rc-scene.on[data-phase="a"] .rc-line { opacity: 1; transform: none; transition: opacity .5s linear .5s, transform .8s var(--ease) .5s; }
+.rc-scene.on[data-phase="a"] .rc-sub { opacity: .9; transform: none; transition: opacity .5s linear .68s, transform .8s var(--ease) .68s; }
+
+/* 여는 장·닫는 장 */
+.rc-open h1 { font-size: var(--t-q); font-weight: 700; line-height: 1.26; letter-spacing: -.04em; padding-top: 3vh; }
+.rc-open p { margin-top: 16px; font-size: var(--t-line); font-weight: 500; line-height: 1.42; letter-spacing: -.03em; }
+.rc-sum { list-style: none; margin: 0; padding: 0; }
+.rc-sum li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 7px 0 8px; border-top: 2px solid var(--fg); font-weight: 600; font-size: 19px; }
+.rc-sum b { font: 600 clamp(34px, 9.6vw, 46px)/1 var(--font-num); font-stretch: 112%; letter-spacing: -.04em; white-space: nowrap; }
+.rc-sum small { font: 700 19px/1 var(--font-ko); margin-left: 4px; letter-spacing: -.02em; }
+
+/* 그림: 화면 끝까지 */
+.rc-fig { grid-area: fig; position: relative; margin: 0; touch-action: pan-y; }
+.rc-plot { position: absolute; inset: 0 0 40px; }
+.rc-b { position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 0 0; background: var(--a); transition: transform .95s var(--ease) var(--d, 0ms), background-color .7s linear, opacity .4s linear; }
+.rc-b.b { background: var(--b); } .rc-b.m { background: var(--m); }
+.rc-band { position: absolute; left: 0; top: 0; background: var(--band); border: var(--band-line, 0 solid transparent); opacity: 0; transition: transform .95s var(--ease), width .95s var(--ease), height .95s var(--ease), opacity .4s linear, background-color .7s linear; }
+.rc-ann { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s linear; }
+.rc-ann.on { opacity: 1; transition: opacity .5s linear .55s; }
+.rc-ann span { position: absolute; font-size: var(--t-label); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; white-space: nowrap; }
+.rc-ann span.r { transform: translateX(-100%); } .rc-ann span.c { transform: translateX(-50%); }
+.rc-ann span.mid { translate: 0 -50%; }
+.rc-ann span.big { font-size: 19px; font-weight: 700; } .rc-ann span.hl { color: var(--hl); font-weight: 700; } .rc-ann span.lite { color: #FFF6E0; }
+.rc-ann u { position: absolute; width: 2px; background: var(--fg); text-decoration: none; }
+.rc-ann u.tick { width: 1px; background: var(--rule); } .rc-ann u.dash { background: repeating-linear-gradient(var(--fg) 0 5px, transparent 5px 10px); }
+.rc-hint { position: absolute; right: var(--pad); top: -30px; font-size: var(--t-label); font-weight: 600; opacity: 0; transition: opacity .4s linear; pointer-events: none; }
+.rc-fig.hint .rc-hint { opacity: .85; transition-delay: 1.2s; }
+.rc-fig.pick .rc-b { opacity: .28; transition-delay: 0ms; } .rc-fig.pick .rc-b.sel { opacity: 1; }
+.rc-picked { position: absolute; left: var(--pad); right: var(--pad); bottom: 0; height: 40px; display: flex; align-items: center; gap: 12px; background: var(--bg); font-weight: 700; font-size: 17px; opacity: 0; transition: opacity .2s linear, background-color .9s linear; font-variant-numeric: tabular-nums; }
+.rc-fig.pick .rc-picked { opacity: 1; }
+
+/* 무대 다음: 목표와 표 */
+.rc-after { padding: 15vh var(--pad) 16vh; max-width: 720px; margin: 0 auto; }
+.rc-after h2 { font-size: var(--t-q); font-weight: 700; line-height: 1.26; letter-spacing: -.04em; margin-bottom: 36px; }
+.rc-goals { margin: 0 calc(-1 * var(--pad)); border-bottom: 2px solid var(--fg); }
+.rc-goals label { display: block; position: relative; padding: 22px var(--pad); border-top: 2px solid var(--fg); font-size: 22px; font-weight: 700; line-height: 1.36; letter-spacing: -.03em; cursor: pointer; transition: background-color .25s linear, color .25s linear; }
+.rc-goals input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rc-goals label:has(input:checked) { background: var(--fg); color: var(--bg); }
+.rc-goals label:has(input:focus-visible) { outline: 3px solid var(--b); outline-offset: -3px; }
+.rc-help { padding: 26px 0 4px; }
+.rc-help h3 { font-size: 16px; font-weight: 600; margin: 0 0 6px; opacity: .78; }
+.rc-help .plan { font-size: 21px; font-weight: 700; line-height: 1.5; letter-spacing: -.03em; margin-bottom: 28px; }
+.rc-help ul { margin: 0; padding: 0; list-style: none; }
+.rc-help li { padding: 14px 0; border-top: 1px solid var(--rule); line-height: 1.55; }
+.rc-after a { color: inherit; font-size: 15px; font-weight: 600; text-underline-offset: 4px; }
+.rc-form { padding-top: 28px; }
+.rc-form label { display: block; font-weight: 700; margin-bottom: 6px; }
+.rc-form input[type=text] { width: 100%; font: inherit; font-size: 19px; color: inherit; background: none; border: 0; border-bottom: 2px solid var(--fg); border-radius: 0; padding: 10px 0; }
+.rc-form button { width: 100%; margin-top: 22px; padding: 20px; border: 0; border-radius: 0; background: var(--fg); color: var(--bg); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
+.rc-form button:disabled { opacity: .35; cursor: default; }
+.rc-form .hp { position: absolute; left: -9999px; }
+.rc-form .form-msg { margin-top: 14px; font-weight: 600; } .rc-form .form-msg:empty { display: none; }
+
+.rc-all { margin-top: 15vh; border-top: 2px solid var(--fg); border-bottom: 2px solid var(--fg); }
+.rc-all > summary { list-style: none; cursor: pointer; padding: 22px 0; font-size: 22px; font-weight: 700; letter-spacing: -.03em; display: flex; justify-content: space-between; }
+.rc-all > summary::-webkit-details-marker { display: none; }
+.rc-all > summary::after { content: "+"; font-family: var(--font-num); font-weight: 500; } .rc-all[open] > summary::after { content: "–"; }
+.rc-all table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-bottom: 32px; }
+.rc-all th, .rc-all td { text-align: right; padding: 12px 0; border-top: 1px solid var(--rule); font-weight: 500; vertical-align: baseline; }
+.rc-all th:not(:first-child), .rc-all td { width: 29%; padding-left: 10px; }
+.rc-all thead th { border-top: 0; font-size: 15px; font-weight: 600; } .rc-all th:first-child { text-align: left; font-weight: 600; }
+.rc-all td.me { font-weight: 700; } .rc-all tr.we th, .rc-all tr.we td { color: #B9330A; font-weight: 700; }
+.rc-note { font-size: 15px; font-weight: 600; margin-top: 28px; opacity: .75; }
+.rc-src { font-size: 15px; line-height: 1.9; padding-bottom: 24px; }
+
+@media (min-width: 900px) {
+  :root[data-theme="recap"] { --pad: 56px; }
+  .rc-stage { grid-template: "top top" 88px "text fig" minmax(0, 1fr) / minmax(0, 5fr) minmax(0, 6fr); }
+  .rc-scene { inset: 9vh 24px 0 var(--pad); }
+  .rc-fig { margin-bottom: 6vh; } .rc-goals { margin: 0; } .rc-goals label { padding: 26px 20px; }
+}
+@media (max-height: 640px) { .rc-stage { grid-template-rows: 48px minmax(0, 1fr) 40%; } .rc-sub { margin-top: 4px; } }
+@media (prefers-reduced-motion: reduce) { [data-theme="recap"] *, [data-theme="recap"] body { transition-duration: 0s !important; transition-delay: 0s !important; } }

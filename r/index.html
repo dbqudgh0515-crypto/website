@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-theme="quiet">
+<html lang="ko" data-theme="recap" data-field="0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -9,19 +9,12 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>내 생활리듬 결과</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="../assets/tokens.css">
-<link rel="stylesheet" href="../assets/fonts/pretendard/pretendardvariable-dynamic-subset.css">
-<link rel="stylesheet" href="../assets/fonts/noto-serif-kr/noto-serif-kr.css">
-<link rel="stylesheet" href="../assets/quiet.css">
+<link rel="stylesheet" href="../assets/fonts/wanted-sans/wanted-sans.css">
+<link rel="stylesheet" href="../assets/fonts/archivo/archivo.css">
+<link rel="stylesheet" href="../assets/recap.css">
 </head>
 <body>
-<main>
-  <h1>내 생활리듬 결과</h1>
-  <p class="sub" id="meta">결과를 여는 중이에요…</p>
-  <div class="banner">이 페이지는 <b>본인만</b> 봐 주세요. 친구마다 결과를 받는 날이 달라요. <b>12월 6일 조사가 끝날 때까지</b> 화면을 보여주거나 내용을 이야기하지 말아 주세요. 조사가 끝난 뒤에는 괜찮아요.</div>
-  <div id="out" aria-live="polite"></div>
-  <footer>이 결과는 기록한 기간의 패턴을 정리한 것이고, 건강 상태를 판단하지 않아요.<br>수치 계산은 프로그램이 했고, 설명 문장은 그 수치를 바탕으로 만들었어요.</footer>
-</main>
+<main id="out" aria-live="polite"></main>
 <!-- Netlify Forms가 배포할 때 폼을 알아보도록 둔 정적 정의(화면에 안 보임). 실제 제출은 personal.js가 같은 이름·칸으로 fetch POST 한다. -->
 <form name="goal-submit" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
   <input type="hidden" name="code"><input type="hidden" name="goal"><input type="hidden" name="plan"><input type="hidden" name="bot-field">

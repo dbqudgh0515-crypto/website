@@ -1,0 +1,9 @@
+/* Archivo 가변 글꼴(굵기 100~900, 폭 62~125%), 라틴·숫자만. SIL OFL 1.1, LICENSE.txt.
+   결과 화면의 큰 값에만 쓴다. 폭을 조절해 값이 단 폭에 맞게 한다(recap.js fitNum). */
+@font-face {
+  font-family: "Archivo Wide";
+  font-style: normal; font-display: swap;
+  font-weight: 100 900; font-stretch: 62% 125%;
+  src: url("./archivo-latin-wdth-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+2013, U+2212;
+}
