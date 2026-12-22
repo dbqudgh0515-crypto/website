@@ -194,12 +194,20 @@ function mount(root, arts) {
   if (document.fonts) Promise.all([document.fonts.load('800 40px "Wanted Sans Variable"', draw.CANVAS_TEXT), document.fonts.ready]).then(() => { if (!signal.aborted) measure(); });
 
   // 첫 화면: 내릴 때까지 화면이 스스로 살짝 올라갔다 내려와 아래가 있음을 보여 준다
-  let timer = 0;
+  let timer = 0, nudge = null;
   const hint = () => {
     if (signal.aborted || scrollY > 10) return;
-    if (!document.hidden) for (const e of [cover, cover.nextElementSibling]) e.animate({ transform: ["none", `translateY(${-Math.round(H * .17)}px)`, "none"], easing: ["cubic-bezier(.5,0,.2,1)", "cubic-bezier(.5,0,.3,1)", "linear"], offset: [0, .45, 1] }, 1700);
+    if (!document.hidden) nudge = root.animate({ transform: ["none", `translateY(${-Math.round(H * .17)}px)`, "none"], easing: ["cubic-bezier(.5,0,.2,1)", "cubic-bezier(.5,0,.3,1)", "linear"], offset: [0, .45, 1] }, 1700);
     timer = setTimeout(hint, 4800);
   };
+  // 올라가 있는 동안 손이 닿으면 그 높이가 그대로 스크롤 위치가 된다. 화면이 되돌아오며 손가락과 다투지 않는다
+  const grab = () => {
+    if (!nudge || nudge.playState !== "running") return;
+    const up = Math.round(-new DOMMatrix(getComputedStyle(root).transform).m42);
+    nudge.cancel(); nudge = null;
+    if (up > 0) scrollBy(0, up);
+  };
+  for (const e of ["touchstart", "wheel", "keydown"]) addEventListener(e, grab, { passive: true, signal });
   if (!still) timer = setTimeout(hint, 3200);
   signal.addEventListener("abort", () => { near.disconnect(); cancelAnimationFrame(raf); [timer, late, tinted].forEach(clearTimeout); });
 }
