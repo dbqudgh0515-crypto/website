@@ -62,9 +62,9 @@
 /* 글줄이 스크롤을 따라 차례로 제자리를 찾는다. 브라우저가 직접 움직여(스크립트 아님) 밀리지 않는다 */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .rc-ask h2 span, .rc-lead h2 span, .rc-big span, .rc-say p:not(.rc-big) { animation: rc-rise linear both; animation-timeline: view(); animation-range: entry 0% cover 18%; }
-    .rc-flow h2 span:nth-child(2), .rc-big span:nth-child(2) { --far: 48px; }
-    .rc-say p + p { --far: 70px; } .rc-say p + p + p { --far: 90px; }
+    .rc-ask h2 span, .rc-lead h2 span, .rc-big span, .rc-say p:not(.rc-big) { animation: rc-rise cubic-bezier(.2, .6, .4, 1) both; animation-timeline: view(); animation-range: entry 0% cover 14%; }
+    .rc-flow h2 span:nth-child(2), .rc-big span:nth-child(2) { --far: 38px; }
+    .rc-say p + p { --far: 48px; } .rc-say p + p + p { --far: 58px; }
   }
 }
 @keyframes rc-rise { from { transform: translateY(var(--far, 24px)); } to { transform: none; } }
