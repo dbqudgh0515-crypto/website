@@ -9,6 +9,7 @@ body {
   word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased;
 }
 main { max-width: var(--page-max); margin: 0 auto; padding: var(--space-7) var(--gutter) var(--space-8); }
+.by { margin: 0 0 var(--space-3); font-size: 20px; line-height: 1.3; font-weight: var(--fw-bold); color: var(--color-ink); }
 h1 { font-size: var(--fs-h1); line-height: 1.3; font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); margin: 0 0 var(--space-1); }
 h2 { font-size: var(--fs-h2); line-height: 1.4; font-weight: var(--fw-bold); color: var(--color-ink-2); margin: 0 0 var(--space-3); }
 p { margin: 0 0 var(--space-3); }
