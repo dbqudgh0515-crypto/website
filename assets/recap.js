@@ -2,7 +2,7 @@
 //
 // 화면을 붙잡지 않는다. 글과 그림은 모두 제자리에 놓여 브라우저 스크롤 그대로 흐르고, 그림만 제 위치에 맞춰 모양이 바뀐다.
 // 바탕색은 하룻밤이다: 저녁(주황) -> 밤(파랑) -> 깊은 밤(남색) -> 밤 -> 아침(노랑).
-import { computeMetrics, cleanRecords, residSd, goalOptions, bed18ToHhmm, minToHhmm, RULES } from "./calc.js";
+import { computeMetrics, cleanRecords, residSd, isoOf, dayNumber, goalOptions, bed18ToHhmm, minToHhmm, RULES } from "./calc.js";
 import { PLAN_EXAMPLES, TIPS, SOURCES } from "./goals.js";
 import { OECD_SLEEP, KR_TEEN_WEEKDAY, WORLD_SOURCES } from "./world.js";
 import { submitNetlifyForm } from "./netlify-form.js";
@@ -35,6 +35,20 @@ function facts(records, survey, ref, feedbackDate) {
     const pre = residSd(all.filter((r) => r.date <= feedbackDate), "bed18"), post = residSd(all.filter((r) => r.date > feedbackDate), "bed18");
     if (fin(pre) && fin(post)) f.change = { date: feedbackDate, pre, post };
   }
+  // 지난주와 이번 주: 마지막 기록 날짜까지의 7일이 이번 주, 그 앞 7일이 지난주. 값은 calc.js로 한 주씩 따로 낸다(최소 기록 수도 그대로)
+  if (all.length) {
+    const end = all[all.length - 1].dn, week = (to) => {
+      const w = computeMetrics(records.filter((r) => { const dn = dayNumber(String(r.date || "").trim()); return dn > to - 7 && dn <= to; }));
+      return { sd: w.bedResidSd, sleep: w.nValid >= RULES.trendMinValues ? w.sleepMean : NaN, sj: Math.abs(Math.round(w.midWeekend18) - Math.round(w.midWeekday18)), from: isoOf(to - 6), to: isoOf(to) };
+    };
+    const last = week(end - 7), now = week(end);
+    const rows = [["잠드는 시각 편차", "sd", (v) => [`±${Math.round(v)}`, "분"]], ["하루 평균 수면", "sleep", (v) => [h1(v), "시간"]], ["사회적 시차", "sj", draw.spell]]
+      .filter(([, k]) => fin(last[k]) && fin(now[k])).map(([name, k, parts]) => ({ name, parts, last: last[k], now: now[k] }));
+    if (rows.length) f.weeks = { last, now, rows };
+  }
+  // 21일 전체의 편차가 참가자 평균보다 작으면 "유지" 문구를 보여 준다
+  const avg = ref && ref.means && ref.means.bedResidSd;
+  if (fin(avg) && fin(m.bedResidSd) && m.bedResidSd < avg) f.keep = f.weeks && f.weeks.now.sd >= avg ? "back" : "on";
   // 참가자 9명(10%, 20% … 90% 자리의 값) + 나 = 10명. 자리 사이는 분위수를 직선으로 잇는다(percentileOf와 같은 방식)
   const q = f.q.bedResidSd;
   if (q && fin(m.bedResidSd)) {
@@ -66,15 +80,21 @@ function story(f, title) {
     <p class="rc-top"><span>${esc(title)}</span><span>${f.range}</span></p><h1>${spans(["보통 이 시각에", "잠들었어요"])}</h1>
     <p class="rc-cue"><span>아래로 내려 보세요</span><svg viewBox="0 0 40 56" aria-hidden="true"><path d="M20 3v48M4 35l16 16 16-16"/></svg></p></section>`);
 
+  // 맨 위: 지난주의 나와 이번 주의 나
+  const sd = f.weeks && fin(f.weeks.last.sd) && fin(f.weeks.now.sd) ? Math.round(f.weeks.now.sd) - Math.round(f.weeks.last.sd) : NaN;
+  const than = !fin(sd) ? null : Math.abs(sd) < 5 ? ["잠드는 시각 편차는", "지난주와 비슷했어요."] : ["지난주보다", `${Math.abs(sd)}분만큼 더 ${sd < 0 ? "고르게 잤어요." : "들쭉날쭉했어요."}`];
+  if (f.weeks) {
+    const w = f.weeks, span = (x) => `${md(x.from)}–${md(x.to)}`;
+    lead(["지난주의 나,", "이번 주의 나"], "night");
+    art(draw.weeks(w));
+    say(f.keep ? null : than, `지난주 ${span(w.last)}<br>이번 주 ${span(w.now)}`);
+  }
+  if (f.keep) say(f.keep === "on" ? ["지금 리듬을", "잘 지키고 있어요."] : ["전체로 보면", "고르게 잤어요."], f.keep === "on" ? "이대로 이어 가 보세요." : "이번 주에는 잠드는 시각이 더 달랐어요. 다음 주에는 원래 리듬으로 이어 가 보세요.");
+
   if (fin(m.bedResidSd)) {
     ask(["잠드는 시각은", "매일 비슷했을까요?"]);
     art(draw.spread(f));
     say(m.bedResidSd < 15 ? ["거의 같은 시각에", "잠들었어요."] : ["잠드는 시각이", "날마다 이만큼 달랐어요."]);
-    if (f.ten) {
-      lead(["참가자 10명 중에", "몇 번째일까요?"], "deep");
-      art(draw.rank(f));
-      say(null, `고르게 잔 순서예요.<br>맨 위는 ±${Math.round(f.ten[0].v)}분, 맨 아래는 ±${Math.round(f.ten[9].v)}분.`);
-    }
   }
   if (f.change) {
     const d = Math.round(f.change.post) - Math.round(f.change.pre), n = `${Math.abs(d)}분만큼 더`;
@@ -83,11 +103,10 @@ function story(f, title) {
     say(Math.abs(d) < 5 ? ["거의 그대로였어요."] : [n, d < 0 ? "고르게 잤어요." : "들쭉날쭉해졌어요."]);
   }
   if (fin(f.sj)) {
-    const { sj } = f, o = q.socialJetlag;
+    const { sj } = f;
     ask(["주말에는 시차가", "얼마나 났을까요?"], "night");
     art(draw.jetlag(f));
     say(Math.abs(sj) < 15 ? ["평일과 주말이", "거의 같았어요."] : ["주말엔 잠의 한가운데가", `이만큼 ${sj > 0 ? "늦어졌어요." : "빨라졌어요."}`],
-      o && `다른 참가자는 보통 ${hm(o.p50)}이었어요.`,
       fin(f.expect) && m.wakeGap >= 1 && `늦잠은 ${hm(f.expect * 60)}쯤일 거라고 했는데, 실제로는 ${hm(m.wakeGap)}이었어요.`);
   }
   lead(["아침엔 이 시각에", "일어났어요"], "night");
@@ -95,9 +114,20 @@ function story(f, title) {
 
   ask(["하루에 얼마나", "잤을까요?"]);
   art(draw.level(f), "morning", "night");
-  if (q.sleepMean) {
-    const d = m.sleepMean - q.sleepMean.p50, ten = Math.round(Math.abs(d) / 10) * 10;
-    say(ten < 10 ? ["다른 참가자와", "비슷하게 잤어요."] : ["다른 참가자보다", `${hm(ten)}쯤 ${d > 0 ? "더" : "덜"} 잤어요.`]);
+  // 다른 참가자와의 비교는 여기 한 곳에 모아 접어 둔다. 눌러야 보인다
+  if (f.ten || q.sleepMean || (fin(f.sj) && q.socialJetlag)) {
+    out.push(`<details class="rc-fold" data-on="night"><summary>다른 참가자와 비교</summary>`);
+    if (f.ten) {
+      lead(["참가자 10명 중에", "몇 번째일까요?"], "deep");
+      art(draw.rank(f));
+      say(null, `고르게 잔 순서예요.<br>맨 위는 ±${Math.round(f.ten[0].v)}분, 맨 아래는 ±${Math.round(f.ten[9].v)}분.`);
+    }
+    const row = (name, me, o) => `<tr><th scope="row">${name}</th><td class="me">${me}</td><td>${o}</td></tr>`;
+    const rows = [q.sleepMean && row("하루 평균 수면", `${h1(m.sleepMean)}시간`, `${h1(q.sleepMean.p50)}시간`),
+      fin(f.sj) && q.socialJetlag && row("사회적 시차", hm(Math.abs(f.sj)), hm(q.socialJetlag.p50))].filter(Boolean);
+    if (rows.length) out.push(`<section class="rc-say" data-on="${on}" data-to="night"><table><thead><tr><th></th><th scope="col">나</th><th scope="col">다른 참가자</th></tr></thead><tbody>${rows.join("")}</tbody></table></section>`);
+    out.push("</details>");
+    on = "night";
   }
   if (fin(f.wdSleep)) {
     const t = KR_TEEN_WEEKDAY, v = f.wdSleep / 60;

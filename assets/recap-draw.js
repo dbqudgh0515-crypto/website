@@ -180,6 +180,26 @@ export function dawn(f) {
     } };
 }
 
+// ---------------------------------------------------------------- 맨 위. 지난주의 나(파랑)와 이번 주의 나(주황). 띠의 길이가 값이다
+export function weeks({ rows }) {
+  const block = (H) => 232 * Math.min(1.25, H / 760), text = (r, v) => r.parts(v).join("");
+  return { height: (W, H) => block(H) * rows.length, anchor: (h, W, H) => Math.min(h * .5, H * .42), label: rows.map((r) => `${r.name}: 지난주 ${text(r, r.last)}, 이번 주 ${text(r, r.now)}`).join(". "),
+    draw(c, s) {
+      const u = unit(s), bar = 68 * u, z = { size: (38 * u) / CAP, wd: 84, un: .4 }, px = 20 * tx(s), col = Math.max(koW(c, "지난주", px), koW(c, "이번 주", px)) + 16 * u;
+      rows.forEach((r, i) => {
+        const y = block(s.H) * i, grow = go(s, .02 + i * .07, .3 + i * .07), turn = go(s, .2 + i * .07, .46 + i * .07), max = Math.max(r.last, r.now, 1);
+        const now = mix(r.last, r.now, turn);
+        ko(c, r.name, s.pad, y + 26 * u, 25 * tx(s), C.cream, "left", 800);
+        [["지난주", r.last, C.strand, C.cream], ["이번 주", now, C.dusk, C.ink]].forEach(([who, v, fill, over], j) => {
+          const top = y + 44 * u + j * (bar + 6 * u), len = (s.W - s.pad) * (v / max) * grow, base = top + bar / 2 + (z.size * CAP) / 2;
+          const words = (color) => { ko(c, who, s.pad, base - 4 * u, px, color, "left", 700); put(c, r.parts(v), s.pad + col, base, z, color); };
+          const band = (x, w, color, paint) => { if (w <= 0) return; c.save(); c.beginPath(); c.rect(x, top, w, bar); c.clip(); if (paint) { c.fillStyle = paint; c.fillRect(x, top, w, bar); } words(color); c.restore(); };
+          band(0, len, over, fill); band(len, s.W - len, C.cream);              // 글자는 제자리에 있고 띠 위에서만 색이 바뀐다
+        });
+      });
+    } };
+}
+
 // ---------------------------------------------------------------- 2. 편차: 곧던 결이 내 밤 모양으로 휜다
 const bendScale = (s, ...devs) => Math.min(1.1 * unit(s), (150 * unit(s)) / Math.max(...devs.map(peak)));
 export function spread(f) {
@@ -258,10 +278,9 @@ export function jetlag(f) {
 
 // ---------------------------------------------------------------- 7. 잔 시간: 파랑이 하루 평균만큼 차오른다. 윗면은 밤마다 잔 시간
 export function level(f) {
-  const mine = f.m.sleepMean / 60, other = f.q.sleepMean ? f.q.sleepMean.p50 / 60 : NaN, dev = f.rows.map((r) => f.m.sleepMean - r.sleep);
+  const mine = f.m.sleepMean / 60, dev = f.rows.map((r) => f.m.sleepMean - r.sleep);
   const hour = (H) => clamp(H * .118, 74, 112), capOf = (H) => 142 * Math.min(1.25, H / 760);
-  const far = (H) => Math.abs(other - mine) * hour(H) > capOf(H) / 2 + 14;    // 선이 글자와 겹치지 않을 만큼 떨어져 있을 때만 긋는다
-  const topOf = (H) => capOf(H) / 2 + 24 + (far(H) && other > mine ? (other - mine) * hour(H) - capOf(H) / 2 + 46 : 20);
+  const topOf = (H) => capOf(H) / 2 + 44;
   return { height: (W, H) => topOf(H) + capOf(H) / 2 + 70 * Math.min(1.25, H / 760), anchor: (h, W, H) => topOf(H), label: `하루 평균 ${mine.toFixed(1)}시간`,
     draw(c, s) {
       const u = unit(s), hr = hour(s.H), y = topOf(s.H), g = go(s, .02, .5), k = Math.min(hr / 60, (capOf(s.H) * .5) / peak(dev)), curve = nights(dev, Math.max(39, s.W / 14));
@@ -270,11 +289,6 @@ export function level(f) {
       c.fillStyle = C.night; c.fill();
       const parts = [mine.toFixed(1), "시간"], z = fit(c, parts, s.W - s.pad * 2, capOf(s.H)), now = [(mine * g).toFixed(1), "시간"];
       flip(c, (color) => put(c, now, s.pad, y + (z.size * CAP) / 2, z, color));
-      if (far(s.H)) {
-        const yo = y - (other - mine) * hr, above = other > mine;
-        c.fillStyle = above ? C.ink : C.cream; c.fillRect(0, yo - 2.5, s.W, 5);
-        ko(c, `다른 참가자 ${other.toFixed(1)}시간`, s.pad, above ? yo - 15 * u : yo + 34 * u, 24 * tx(s), above ? C.ink : C.cream, "left", 800);
-      }
     } };
 }
 
@@ -353,4 +367,4 @@ export function poster(f, { title, range, rows }) {
     } };
 }
 // 캔버스에 쓰는 한글. 조각난 글꼴에서 이 글자들이 든 조각만 먼저 받는다
-export const CANVAS_TEXT = "시간분번째나받기전은뒤평일주말사회적시차다른참가자남여학생한국잠든각드는편하루균어난내활리듬월0123456789–.";
+export const CANVAS_TEXT = "지난주이번수면시간분번째나받기전은뒤평일주말사회적시차다른참가자남여학생한국잠든각드는편하루균어난내활리듬월0123456789–.";

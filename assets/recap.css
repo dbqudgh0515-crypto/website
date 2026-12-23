@@ -59,6 +59,16 @@
 .rc-say p:not(.rc-big) { font-size: var(--t-sub); font-weight: 600; line-height: 1.5; letter-spacing: -.03em; max-width: 21em; }
 .rc-say p + p { margin-top: 14px; }
 
+/* 다른 참가자와 비교: 접어 둔다 */
+.rc-fold { overflow: hidden; }
+.rc-fold > summary { list-style: none; cursor: pointer; margin: 0 var(--pad); padding: 24px 0; border-top: 2px solid var(--fg); border-bottom: 2px solid var(--fg); font-size: 22px; font-weight: 700; letter-spacing: -.03em; display: flex; justify-content: space-between; }
+.rc-fold > summary::-webkit-details-marker { display: none; }
+.rc-fold > summary::after { content: "+"; font-weight: 500; } .rc-fold[open] > summary::after { content: "–"; }
+.rc-fold > * + * { margin-top: -1px; }
+.rc-fold table { width: 100%; max-width: 640px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.rc-fold th, .rc-fold td { text-align: right; padding: 14px 0 14px 10px; border-top: 1px solid rgb(255 246 224 / .28); font-weight: 500; }
+.rc-fold thead th { border-top: 0; font-size: 16px; font-weight: 600; } .rc-fold th:first-child { text-align: left; padding-left: 0; font-weight: 600; } .rc-fold td.me { font-weight: 800; }
+
 /* 글줄이 스크롤을 따라 차례로 제자리를 찾는다. 브라우저가 직접 움직여(스크립트 아님) 밀리지 않는다 */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
